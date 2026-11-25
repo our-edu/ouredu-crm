@@ -2,7 +2,7 @@
   <div class="flex flex-col h-full overflow-hidden">
     <LayoutHeader>
       <template #left-header>
-        <ViewBreadcrumbs routeName="Dashboard" />
+        <ViewBreadcrumbs v-model="dashboardControls" routeName="Dashboard" />
       </template>
       <template #right-header>
         <Button
@@ -83,7 +83,7 @@
         </template>
       </DateRangePicker>
       <Link
-        v-if="isAdmin() || isManager()"
+        v-if="(isAdmin() || isManager()) && !hasReportCharts"
         class="form-control w-48"
         variant="outline"
         :value="filters.user && getUser(filters.user).full_name"
@@ -153,9 +153,31 @@ import {
   Dropdown,
   Tooltip,
 } from 'frappe-ui'
-import { ref, reactive, computed, provide } from 'vue'
+import { ref, reactive, computed, provide, watch } from 'vue'
+import { useRouter } from 'vue-router'
 
+const props = defineProps({
+  dashboardName: { type: String, default: 'Manager Dashboard' },
+})
+
+const router = useRouter()
 const { users, getUser, isManager, isAdmin } = usersStore()
+
+const dashboards = createResource({
+  url: 'crm.api.dashboard.get_dashboards',
+  cache: 'crm-dashboards',
+  auto: true,
+})
+
+const dashboardControls = computed(() => ({
+  currentView: { label: props.dashboardName, icon: 'bar-chart-2' },
+  viewsDropdownOptions: (dashboards.data || []).map((name) => ({
+    label: __(name),
+    icon: 'bar-chart-2',
+    onClick: () =>
+      router.push({ name: 'Dashboard', params: { dashboardName: name } }),
+  })),
+}))
 
 const editing = ref(false)
 
@@ -242,10 +264,24 @@ const dashboardItems = createResource({
       from_date: fromDate.value,
       to_date: toDate.value,
       user: filters.user,
+      dashboard: props.dashboardName,
     }
   },
   auto: true,
 })
+
+// Report charts show all agents and ignore the user filter.
+const hasReportCharts = computed(() =>
+  dashboardItems.data?.some((item) => item.dashboard_chart),
+)
+
+watch(
+  () => props.dashboardName,
+  () => {
+    editing.value = false
+    dashboardItems.reload()
+  },
+)
 
 const dirty = computed(() => {
   if (!editing.value) return false
@@ -286,7 +322,7 @@ function save() {
 
   saveDashboard.submit({
     doctype: 'CRM Dashboard',
-    name: 'Manager Dashboard',
+    name: props.dashboardName,
     fieldname: 'layout',
     value: JSON.stringify(dashboardItemsCopy),
   })
@@ -295,6 +331,7 @@ function save() {
 function resetToDefault() {
   createResource({
     url: 'crm.api.dashboard.reset_to_default',
+    params: { dashboard: props.dashboardName },
     auto: true,
     onSuccess: () => {
       dashboardItems.reload()
@@ -304,6 +341,6 @@ function resetToDefault() {
 }
 
 usePageMeta(() => {
-  return { title: __('CRM Dashboard') }
+  return { title: __(props.dashboardName) }
 })
 </script>

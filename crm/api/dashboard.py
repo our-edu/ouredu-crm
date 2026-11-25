@@ -6,7 +6,12 @@ from frappe.query_builder import Case, DocType
 from frappe.query_builder.functions import Avg, Coalesce, Count, Date, DateFormat, IfNull, Sum
 from pypika.functions import Function
 
-from crm.fcrm.doctype.crm_dashboard.crm_dashboard import create_default_manager_dashboard
+from crm.api.dashboard_chart import ReportChart
+from crm.fcrm.doctype.crm_dashboard.crm_dashboard import (
+	MANAGER_DASHBOARD,
+	create_default_dashboard,
+	get_default_layout_methods,
+)
 from crm.utils import sales_user_only
 
 
@@ -17,14 +22,34 @@ class TimestampDiff(Function):
 
 
 @frappe.whitelist()
-def reset_to_default():
+def reset_to_default(dashboard: str = MANAGER_DASHBOARD):
 	frappe.only_for("System Manager", True)
-	create_default_manager_dashboard(force=True)
+	create_default_dashboard(dashboard, force=True)
 
 
 @frappe.whitelist()
 @sales_user_only
-def get_dashboard(from_date: str | None = None, to_date: str | None = None, user: str | None = None):
+def get_dashboards() -> list[str]:
+	"""
+	Get the titles of the dashboards the user can switch between.
+	"""
+	titles = [MANAGER_DASHBOARD, *get_default_layout_methods()]
+	titles += frappe.get_all(
+		"CRM Dashboard",
+		or_filters={"private": 0, "user": frappe.session.user},
+		pluck="title",
+	)
+	return list(dict.fromkeys(titles))
+
+
+@frappe.whitelist()
+@sales_user_only
+def get_dashboard(
+	from_date: str | None = None,
+	to_date: str | None = None,
+	user: str | None = None,
+	dashboard: str = MANAGER_DASHBOARD,
+):
 	"""
 	Get the dashboard data for the CRM dashboard.
 	"""
@@ -40,25 +65,30 @@ def get_dashboard(from_date: str | None = None, to_date: str | None = None, user
 	if is_sales_user:
 		user = frappe.session.user
 
-	dashboard = frappe.db.exists("CRM Dashboard", "Manager Dashboard")
-
 	layout = []
 
-	if not dashboard:
-		layout = json.loads(create_default_manager_dashboard())
+	if not frappe.db.exists("CRM Dashboard", dashboard):
+		layout = json.loads(create_default_dashboard(dashboard))
 		frappe.db.commit()
 	else:
-		layout = json.loads(frappe.db.get_value("CRM Dashboard", "Manager Dashboard", "layout") or "[]")
+		layout = json.loads(frappe.db.get_value("CRM Dashboard", dashboard, "layout") or "[]")
 
 	for l in layout:
-		method_name = f"get_{l['name']}"
-		if hasattr(frappe.get_attr("crm.api.dashboard"), method_name):
-			method = getattr(frappe.get_attr("crm.api.dashboard"), method_name)
-			l["data"] = method(from_date, to_date, user)
-		else:
-			l["data"] = None
+		l["data"] = get_item_data(l, from_date, to_date, user)
 
 	return layout
+
+
+def get_item_data(item: dict, from_date, to_date, user: str | None):
+	if item.get("dashboard_chart"):
+		return ReportChart(item["dashboard_chart"]).get_config(from_date, to_date)
+
+	method_name = f"get_{item['name']}"
+	if hasattr(frappe.get_attr("crm.api.dashboard"), method_name):
+		method = getattr(frappe.get_attr("crm.api.dashboard"), method_name)
+		return method(from_date, to_date, user)
+
+	return None
 
 
 @frappe.whitelist()
