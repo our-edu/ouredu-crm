@@ -62,5 +62,15 @@ def get_default_layout(title: str) -> str:
 	return frappe.get_attr(layout_methods[-1])()
 
 
+def get_dashboard_components() -> dict[str, str]:
+	"""
+	Dashboards rendered by their own frontend component instead of a layout of charts.
+
+	Apps add them with the `crm_dashboard_components` hook: a map of dashboard title to
+	the key of a component registered in the frontend (Dashboard/dashboardComponents.js).
+	"""
+	return {title: keys[-1] for title, keys in (frappe.get_hooks("crm_dashboard_components") or {}).items()}
+
+
 def get_default_layout_methods() -> dict[str, list[str]]:
 	return frappe.get_hooks("crm_default_dashboard_layouts") or {}

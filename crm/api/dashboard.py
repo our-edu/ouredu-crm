@@ -10,6 +10,7 @@ from crm.api.dashboard_chart import ReportChart
 from crm.fcrm.doctype.crm_dashboard.crm_dashboard import (
 	MANAGER_DASHBOARD,
 	create_default_dashboard,
+	get_dashboard_components,
 	get_default_layout_methods,
 )
 from crm.utils import sales_user_only
@@ -29,17 +30,20 @@ def reset_to_default(dashboard: str = MANAGER_DASHBOARD):
 
 @frappe.whitelist()
 @sales_user_only
-def get_dashboards() -> list[str]:
+def get_dashboards() -> list[dict]:
 	"""
-	Get the titles of the dashboards the user can switch between.
+	Get the dashboards the user can switch between, as {name, component}: `component` is
+	set for dashboards rendered by their own frontend component (crm_dashboard_components
+	hook) instead of a layout of charts.
 	"""
-	titles = [MANAGER_DASHBOARD, *get_default_layout_methods()]
+	components = get_dashboard_components()
+	titles = [MANAGER_DASHBOARD, *get_default_layout_methods(), *components]
 	titles += frappe.get_all(
 		"CRM Dashboard",
 		or_filters={"private": 0, "user": frappe.session.user},
 		pluck="title",
 	)
-	return list(dict.fromkeys(titles))
+	return [{"name": title, "component": components.get(title)} for title in dict.fromkeys(titles)]
 
 
 @frappe.whitelist()
@@ -66,6 +70,10 @@ def get_dashboard(
 		user = frappe.session.user
 
 	layout = []
+
+	if dashboard in get_dashboard_components():
+		# rendered by its own frontend component: no layout of charts
+		return []
 
 	if not frappe.db.exists("CRM Dashboard", dashboard):
 		layout = json.loads(create_default_dashboard(dashboard))
