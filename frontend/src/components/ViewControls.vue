@@ -456,11 +456,26 @@ watch(updatedPageCount, (value) => {
   updatePageLength(value)
 })
 
+function getRouteFilters() {
+  if (!route.query.filters) return {}
+  try {
+    const filters = JSON.parse(route.query.filters)
+    return filters && typeof filters === 'object' && !Array.isArray(filters) ? filters : {}
+  } catch {
+    return {}
+  }
+}
+
 function getParams() {
   let _view = getView(route.query.view, route.params.viewType, props.doctype)
   const view_name = _view?.name || ''
   const view_type = _view?.type || route.params.viewType || 'list'
-  const filters = (_view?.filters && JSON.parse(_view.filters)) || {}
+  // filters passed in the URL (?filters={...}), e.g. by a dashboard's drill-down,
+  // are applied on top of the view's filters
+  const filters = {
+    ...((_view?.filters && JSON.parse(_view.filters)) || {}),
+    ...getRouteFilters(),
+  }
   const order_by = _view?.order_by || 'modified desc'
   const group_by_field = _view?.group_by_field || 'owner'
   const columns = _view?.columns || ''
@@ -514,7 +529,7 @@ function getParams() {
 list.value = createResource({
   url: 'crm.api.doc.get_data',
   params: getParams(),
-  cache: [props.doctype, route.query.view, route.params.viewType],
+  cache: [props.doctype, route.query.view, route.params.viewType, route.query.filters],
   onSuccess(data) {
     let cv = getView(route.query.view, route.params.viewType, props.doctype)
     let params = list.value.params ? list.value.params : getParams()

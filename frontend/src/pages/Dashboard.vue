@@ -2,17 +2,17 @@
   <div class="flex flex-col h-full overflow-hidden">
     <LayoutHeader>
       <template #left-header>
-        <ViewBreadcrumbs routeName="Dashboard" />
+        <ViewBreadcrumbs v-model="dashboardControls" routeName="Dashboard" />
       </template>
       <template #right-header>
         <Button
           v-if="!editing"
           :label="__('Refresh')"
           :iconLeft="LucideRefreshCcw"
-          @click="dashboardItems.reload"
+          @click="refresh"
         />
         <Button
-          v-if="!editing && isAdmin()"
+          v-if="!editing && isAdmin() && !dashboardComponent"
           :label="__('Edit')"
           :iconLeft="LucidePenLine"
           @click="enableEditing"
@@ -83,7 +83,7 @@
         </template>
       </DateRangePicker>
       <Link
-        v-if="isAdmin() || isManager()"
+        v-if="(isAdmin() || isManager()) && !hasReportCharts && !dashboardComponent"
         class="form-control w-48"
         variant="outline"
         :value="filters.user && getUser(filters.user).full_name"
@@ -118,7 +118,16 @@
     </div>
 
     <div class="w-full overflow-y-scroll">
+      <!-- dashboards rendered by their own component (crm_dashboard_components hook) -->
+      <component
+        :is="dashboardComponent"
+        v-if="dashboardComponent"
+        ref="componentRef"
+        :fromDate="fromDate"
+        :toDate="toDate"
+      />
       <DashboardGrid
+        v-else
         v-if="!dashboardItems.loading && dashboardItems.data"
         v-model="dashboardItems.data"
         class="pt-1"
@@ -144,6 +153,7 @@ import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import LayoutHeader from '@/components/LayoutHeader.vue'
 import Link from '@/components/Controls/Link.vue'
 import { usersStore } from '@/stores/users'
+import { dashboardComponents } from '@/components/Dashboard/dashboardComponents'
 import { copy } from '@/utils'
 import { getLastXDays, formatter, formatRange } from '@/utils/dashboard'
 import {
@@ -153,9 +163,43 @@ import {
   Dropdown,
   Tooltip,
 } from 'frappe-ui'
-import { ref, reactive, computed, provide } from 'vue'
+import { ref, reactive, computed, provide, watch } from 'vue'
+import { useRouter } from 'vue-router'
 
+const props = defineProps({
+  dashboardName: { type: String, default: 'Manager Dashboard' },
+})
+
+const router = useRouter()
 const { users, getUser, isManager, isAdmin } = usersStore()
+
+const dashboards = createResource({
+  url: 'crm.api.dashboard.get_dashboards',
+  cache: 'crm-dashboards-v2', // {name, component} items
+  auto: true,
+})
+
+const dashboardControls = computed(() => ({
+  currentView: { label: props.dashboardName, icon: 'bar-chart-2' },
+  viewsDropdownOptions: (dashboards.data || []).map((dashboard) => ({
+    label: __(dashboard.name),
+    icon: 'bar-chart-2',
+    onClick: () =>
+      router.push({ name: 'Dashboard', params: { dashboardName: dashboard.name } }),
+  })),
+}))
+
+// the component of the current dashboard when it is a "component dashboard"
+const dashboardComponent = computed(() => {
+  const key = dashboards.data?.find((d) => d.name === props.dashboardName)?.component
+  return key ? dashboardComponents[key] || null : null
+})
+const componentRef = ref(null)
+
+function refresh() {
+  if (dashboardComponent.value) componentRef.value?.reload?.()
+  else dashboardItems.reload()
+}
 
 const editing = ref(false)
 
@@ -182,7 +226,12 @@ const toDate = computed(() => {
 function updateFilter(key: string, value: unknown, callback?: () => void) {
   filters[key] = value
   callback?.()
-  dashboardItems.reload()
+  reloadItems()
+}
+
+// layout dashboards only: component dashboards load their own data
+function reloadItems() {
+  if (!dashboardComponent.value) dashboardItems.reload()
 }
 
 const options = computed(() => [
@@ -195,7 +244,7 @@ const options = computed(() => [
         onClick: () => {
           preset.value = 'Last 7 Days'
           filters.period = getLastXDays(7)
-          dashboardItems.reload()
+          reloadItems()
         },
       },
       {
@@ -203,7 +252,7 @@ const options = computed(() => [
         onClick: () => {
           preset.value = 'Last 30 Days'
           filters.period = getLastXDays(30)
-          dashboardItems.reload()
+          reloadItems()
         },
       },
       {
@@ -211,7 +260,7 @@ const options = computed(() => [
         onClick: () => {
           preset.value = 'Last 60 Days'
           filters.period = getLastXDays(60)
-          dashboardItems.reload()
+          reloadItems()
         },
       },
       {
@@ -219,7 +268,7 @@ const options = computed(() => [
         onClick: () => {
           preset.value = 'Last 90 Days'
           filters.period = getLastXDays(90)
-          dashboardItems.reload()
+          reloadItems()
         },
       },
     ],
@@ -242,10 +291,31 @@ const dashboardItems = createResource({
       from_date: fromDate.value,
       to_date: toDate.value,
       user: filters.user,
+      dashboard: props.dashboardName,
     }
   },
-  auto: true,
+  auto: false,
 })
+
+// load the layout once the dashboards (and whether this one is a component) are known
+watch(
+  () => dashboards.data,
+  (data) => data && reloadItems(),
+  { immediate: true },
+)
+
+// Report charts show all agents and ignore the user filter.
+const hasReportCharts = computed(() =>
+  dashboardItems.data?.some((item) => item.dashboard_chart),
+)
+
+watch(
+  () => props.dashboardName,
+  () => {
+    editing.value = false
+    reloadItems()
+  },
+)
 
 const dirty = computed(() => {
   if (!editing.value) return false
@@ -286,7 +356,7 @@ function save() {
 
   saveDashboard.submit({
     doctype: 'CRM Dashboard',
-    name: 'Manager Dashboard',
+    name: props.dashboardName,
     fieldname: 'layout',
     value: JSON.stringify(dashboardItemsCopy),
   })
@@ -295,6 +365,7 @@ function save() {
 function resetToDefault() {
   createResource({
     url: 'crm.api.dashboard.reset_to_default',
+    params: { dashboard: props.dashboardName },
     auto: true,
     onSuccess: () => {
       dashboardItems.reload()
@@ -304,6 +375,6 @@ function resetToDefault() {
 }
 
 usePageMeta(() => {
-  return { title: __('CRM Dashboard') }
+  return { title: __(props.dashboardName) }
 })
 </script>
