@@ -1,6 +1,6 @@
-// ECharts options of the Calls Performance dashboard charts (bar, line, donut,
+// ECharts options of the dashboards' charts (bar, line, donut,
 // heatmap), rendered with frappe-ui's ECharts component so clicks can drill down.
-import { PALETTE } from './calls'
+import { PALETTE } from './analytics'
 
 const TEXT = '#7C7C7C'
 const LINE = '#EDEDED'

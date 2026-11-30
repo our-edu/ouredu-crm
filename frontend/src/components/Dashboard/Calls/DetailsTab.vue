@@ -58,12 +58,12 @@
 <script setup>
 // Call details: "Calls vs Distinct Organizations" report summary plus organization,
 // day, agent-activity and hour breakdowns, all aggregated on the server.
-import CallsChart from './CallsChart.vue'
-import ChartCard from './ChartCard.vue'
-import DataTable from './DataTable.vue'
-import SummaryCards from './SummaryCards.vue'
+import CallsChart from '@/components/Analytics/AnalyticsChart.vue'
+import ChartCard from '@/components/Analytics/ChartCard.vue'
+import DataTable from '@/components/Analytics/DataTable.vue'
+import SummaryCards from '@/components/Analytics/SummaryCards.vue'
 import { colorFor, fmtNumber, openDrill, useCallsData } from './calls'
-import { barOptions, heatmapOptions, lineOptions } from './chartOptions'
+import { barOptions, heatmapOptions, lineOptions } from '@/components/Analytics/chartOptions'
 import { formatDate } from '@/utils'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'

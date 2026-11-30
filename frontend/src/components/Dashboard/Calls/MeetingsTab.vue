@@ -66,12 +66,12 @@
 <script setup>
 // Meetings: "Connected Calls to Meetings" (conversion) and "Meetings Status"
 // (outcomes). Meeting drill-downs open the Event list (no CRM portal list).
-import CallsChart from './CallsChart.vue'
-import ChartCard from './ChartCard.vue'
-import DataTable from './DataTable.vue'
-import SummaryCards from './SummaryCards.vue'
+import CallsChart from '@/components/Analytics/AnalyticsChart.vue'
+import ChartCard from '@/components/Analytics/ChartCard.vue'
+import DataTable from '@/components/Analytics/DataTable.vue'
+import SummaryCards from '@/components/Analytics/SummaryCards.vue'
 import { PALETTE, fmtNumber, fmtPercent, openDrill, useCallsData } from './calls'
-import { barOptions, donutOptions } from './chartOptions'
+import { barOptions, donutOptions } from '@/components/Analytics/chartOptions'
 import { FormControl } from 'frappe-ui'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'

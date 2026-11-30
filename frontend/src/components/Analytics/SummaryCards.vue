@@ -10,7 +10,7 @@
   </div>
 </template>
 <script setup>
-// The `report_summary` cards of a calls report
+// The `report_summary` cards of a script report
 import KpiCard from './KpiCard.vue'
 
 defineProps({ items: { type: Array, default: () => [] } })

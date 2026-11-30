@@ -1,14 +1,15 @@
 <template>
   <ChartCard
-    :title="__('Explorer')"
+    :title="title || __('Explorer')"
     :subtitle="subtitle"
-    :loading="data.loading && !data.data"
+    :loading="(data.loading && !data.data) || !info.data"
     :empty="data.data && !data.data.groups.length"
+    :wide="wide"
   >
     <template #actions>
       <FormControl v-model="state.metric" type="select" class="w-48" :options="metricOptions" />
-      <FormControl v-model="state.group_by" type="select" class="w-40" :options="dimensionOptions" />
-      <FormControl v-model="state.split_by" type="select" class="w-40" :options="splitOptions" />
+      <FormControl v-model="state.group_by" type="select" class="w-44" :options="dimensionOptions" />
+      <FormControl v-model="state.split_by" type="select" class="w-44" :options="splitOptions" />
       <FormControl v-model="state.chart" type="select" class="w-40" :options="chartOptionsList" />
       <FormControl v-model="state.sort" type="select" class="w-32" :options="sortOptions" />
       <FormControl v-model="state.top" type="select" class="w-24" :options="topOptions" />
@@ -20,7 +21,7 @@
       :rows="tableRows"
       :drill="tableDrill"
     />
-    <CallsChart
+    <AnalyticsChart
       v-else
       :options="chartOptionsValue"
       :height="chartHeight"
@@ -32,59 +33,69 @@
   </ChartCard>
 </template>
 <script setup>
-// Free-form explorer: any metric per any dimension, optionally split by a second
-// one. Aggregated on the server (get_breakdown, SQL GROUP BY); clicks open the
-// calls behind a bar / slice / cell.
-import CallsChart from './CallsChart.vue'
+// Free-form explorer of a dataset of the analytics engine (crm.api.analytics): any
+// metric per any dimension, optionally split by a second one, as a chart or a
+// table. The metrics / dimensions come from the dataset (describe); aggregated on
+// the server (breakdown); clicks open the rows behind a bar / slice / cell.
+import AnalyticsChart from './AnalyticsChart.vue'
 import ChartCard from './ChartCard.vue'
 import DataTable from './DataTable.vue'
-import { FORMATS, colorFor, openDrill, useCallsData } from './calls'
+import { MUTED, colorFor, formatter, openDrill, useDataset } from './analytics'
 import { barOptions, donutOptions, heatmapOptions, lineOptions } from './chartOptions'
 import { FormControl } from 'frappe-ui'
 import { useStorage } from '@vueuse/core'
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 const props = defineProps({
+  // dataset name (crm_analytics_datasets hook)
+  dataset: { type: String, required: true },
   filters: { type: Object, required: true },
   compare: { type: Boolean, default: false },
+  title: { type: String, default: '' },
+  // the explorer's choices are remembered under this key
+  storageKey: { type: String, default: '' },
+  // initial choices: {metric, group_by, split_by, chart, sort, top}
+  defaults: { type: Object, default: () => ({}) },
+  wide: { type: Boolean, default: true },
 })
 const router = useRouter()
 
-const state = useStorage('callsDashboardExplorer', {
-  metric: 'calls',
-  group_by: 'agent',
+const state = useStorage(props.storageKey || `analyticsExplorer:${props.dataset}`, {
+  metric: '',
+  group_by: '',
   split_by: 'none',
   chart: 'hbar',
   sort: 'desc',
   top: '15',
+  ...props.defaults,
 })
 
-const METRICS = {
-  calls: { label: __('Calls'), format: 'number' },
-  completed: { label: __('Completed Calls'), format: 'number' },
-  no_answer: { label: __('No Answer'), format: 'number' },
-  rate: { label: __('Answer Rate'), format: 'percent' },
-  organizations: { label: __('Distinct Organizations'), format: 'number' },
-  calls_per_organization: { label: __('Calls per Organization'), format: 'number' },
-  avg_talk_time: { label: __('Avg. Talk Time'), format: 'duration' },
-}
-const DIMENSIONS = {
-  agent: __('Agent'),
-  status: __('Status'),
-  type: __('Type'),
-  organization: __('Organization'),
-  day: __('Day'),
-  hour: __('Hour'),
-  weekday: __('Weekday'),
-}
-const metricOptions = Object.entries(METRICS).map(([value, m]) => ({ label: m.label, value }))
-const dimensionOptions = Object.entries(DIMENSIONS).map(([value, label]) => ({ label: __('By {0}', [label]), value }))
+const info = useDataset(props.dataset, 'describe', () => ({}))
+const metrics = computed(() => Object.fromEntries((info.data?.metrics || []).map((m) => [m.key, m])))
+const dimensions = computed(() => Object.fromEntries((info.data?.dimensions || []).map((d) => [d.key, d])))
+
+// unknown remembered choices (a metric / dimension removed since) fall back to the first
+watch(
+  () => info.data,
+  (data) => {
+    if (!data) return
+    if (!metrics.value[state.value.metric]) state.value.metric = data.metrics[0]?.key
+    if (!dimensions.value[state.value.group_by]) state.value.group_by = data.dimensions[0]?.key
+    if (state.value.split_by !== 'none' && !dimensions.value[state.value.split_by]) state.value.split_by = 'none'
+  },
+  { immediate: true },
+)
+
+const metricOptions = computed(() => (info.data?.metrics || []).map((m) => ({ label: m.label, value: m.key })))
+const dimensionOptions = computed(() =>
+  (info.data?.dimensions || []).map((d) => ({ label: __('By {0}', [d.label]), value: d.key })),
+)
 const splitOptions = computed(() => [
   { label: __('No split'), value: 'none' },
-  ...['status', 'type', 'agent']
-    .filter((d) => d !== state.value.group_by)
-    .map((d) => ({ label: __('Split by {0}', [DIMENSIONS[d]]), value: d })),
+  ...(info.data?.dimensions || [])
+    .filter((d) => d.splittable && d.key !== state.value.group_by)
+    .map((d) => ({ label: __('Split by {0}', [d.label]), value: d.key })),
 ])
 const chartOptionsList = [
   { label: __('Horizontal bars'), value: 'hbar' },
@@ -99,7 +110,10 @@ const sortOptions = [
   { label: __('Lowest'), value: 'asc' },
   { label: __('A → Z'), value: 'alpha' },
 ]
-const topOptions = ['10', '15', '30', '0'].map((v) => ({ label: v === '0' ? __('All') : __('Top {0}', [v]), value: v }))
+const topOptions = ['10', '15', '30', '0'].map((v) => ({
+  label: v === '0' ? __('All') : __('Top {0}', [v]),
+  value: v,
+}))
 
 const splitBy = computed(() =>
   state.value.split_by && state.value.split_by !== 'none' && state.value.split_by !== state.value.group_by
@@ -107,30 +121,28 @@ const splitBy = computed(() =>
     : '',
 )
 
-const data = useCallsData('get_breakdown', () => ({
+const data = useDataset(props.dataset, 'breakdown', () => ({
   filters: props.filters,
-  metric: state.value.metric,
-  group_by: state.value.group_by,
+  metric: state.value.metric || undefined,
+  group_by: state.value.group_by || undefined,
   split_by: splitBy.value || undefined,
   top: state.value.top,
   sort: state.value.sort,
   compare: props.compare ? 1 : 0,
 }))
 
-const metric = computed(() => METRICS[state.value.metric])
-const format = (v) => FORMATS[metric.value.format](v)
+const metric = computed(() => metrics.value[state.value.metric] || { label: '', format: 'number' })
+const format = (v) => formatter(metric.value.format)(v)
 const subtitle = computed(() =>
-  [metric.value.label, DIMENSIONS[state.value.group_by], splitBy.value && DIMENSIONS[splitBy.value]]
+  [metric.value.label, dimensions.value[state.value.group_by]?.label, splitBy.value && dimensions.value[splitBy.value]?.label]
     .filter(Boolean)
     .join(' · '),
 )
 
 const groups = computed(() => data.data?.groups || [])
 const series = computed(() => data.data?.series || [])
-const cellValue = (g, s) => {
-  const cell = (data.data?.cells || []).find((c) => c.group === g.key && c.split === s.key)
-  return cell ? cell.value : 0
-}
+const cellOf = (g, s) => (data.data?.cells || []).find((c) => c.group === g.key && c.split === s.key)
+const cellValue = (g, s) => cellOf(g, s)?.value ?? 0
 
 const chartOptionsValue = computed(() => {
   const categories = groups.value.map((g) => g.label)
@@ -156,16 +168,15 @@ const chartOptionsValue = computed(() => {
   } else {
     chartSeries = [{ name: metric.value.label, values: groups.value.map((g) => g.value), color: '#318AD8' }]
     if (props.compare) {
-      chartSeries.push({ name: __('Previous period'), values: groups.value.map((g) => g.previous ?? 0), color: '#C6CED6' })
+      chartSeries.push({ name: __('Previous period'), values: groups.value.map((g) => g.previous ?? 0), color: MUTED })
     }
   }
   if (kind === 'line') return lineOptions({ categories, series: chartSeries, format })
-  const additive = ['calls', 'completed', 'no_answer'].includes(state.value.metric)
   return barOptions({
     categories,
     series: chartSeries,
     horizontal: kind !== 'vbar',
-    stacked: Boolean(splitBy.value) && additive,
+    stacked: Boolean(splitBy.value) && Boolean(metric.value.additive),
     format,
   })
 })
@@ -189,18 +200,18 @@ function onSelect({ dataIndex, seriesIndex, data: point }) {
 
 function openCell(group, split) {
   if (!group || !split) return
-  const cell = (data.data?.cells || []).find((c) => c.group === group.key && c.split === split.key)
-  openDrill(cell?.drill || group.drill, router)
+  openDrill(cellOf(group, split)?.drill || group.drill, router)
 }
 
 // table: one row per group; columns = the metric (+ previous) or one per split
 const tableColumns = computed(() => {
-  const first = { key: 'label', label: DIMENSIONS[state.value.group_by] }
+  const first = { key: 'label', label: dimensions.value[state.value.group_by]?.label }
+  const fmt = metric.value.format
   if (splitBy.value) {
-    return [first, ...series.value.map((s) => ({ key: `s:${s.key}`, label: s.label, format: metric.value.format, align: 'right', heat: true }))]
+    return [first, ...series.value.map((s) => ({ key: `s:${s.key}`, label: s.label, format: fmt, align: 'right', heat: true }))]
   }
-  const cols = [first, { key: 'value', label: metric.value.label, format: metric.value.format, align: 'right', heat: true }]
-  if (props.compare) cols.push({ key: 'previous', label: __('Previous period'), format: metric.value.format, align: 'right' })
+  const cols = [first, { key: 'value', label: metric.value.label, format: fmt, align: 'right', heat: true }]
+  if (props.compare) cols.push({ key: 'previous', label: __('Previous period'), format: fmt, align: 'right' })
   return cols
 })
 const tableRows = computed(() =>
@@ -213,7 +224,7 @@ const tableRows = computed(() =>
 function tableDrill(row, col) {
   if (col.key.startsWith('s:')) {
     const split = series.value.find((s) => `s:${s.key}` === col.key)
-    return (data.data?.cells || []).find((c) => c.group === row.key && c.split === split?.key)?.drill || null
+    return (split && cellOf(row, split)?.drill) || null
   }
   return row.drill
 }

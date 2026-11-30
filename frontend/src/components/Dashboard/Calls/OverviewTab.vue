@@ -15,7 +15,14 @@
       />
     </div>
 
-    <ExplorerCard :filters="filters" :compare="compare" />
+    <ExplorerCard
+      dataset="calls"
+      storage-key="callsDashboardExplorer"
+      :defaults="{ metric: 'calls', group_by: 'agent' }"
+      :filters="filters"
+      :compare="compare"
+      :wide="false"
+    />
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <ChartCard :title="__('Calls by Status')" :loading="overview.loading && !overview.data" :empty="!overview.data?.statuses?.length">
@@ -49,12 +56,12 @@
   </div>
 </template>
 <script setup>
-import CallsChart from './CallsChart.vue'
-import ChartCard from './ChartCard.vue'
-import ExplorerCard from './ExplorerCard.vue'
-import KpiCard from './KpiCard.vue'
+import CallsChart from '@/components/Analytics/AnalyticsChart.vue'
+import ChartCard from '@/components/Analytics/ChartCard.vue'
+import ExplorerCard from '@/components/Analytics/ExplorerCard.vue'
+import KpiCard from '@/components/Analytics/KpiCard.vue'
 import { colorFor, fmtNumber, openDrill, useCallsData } from './calls'
-import { donutOptions, lineOptions } from './chartOptions'
+import { donutOptions, lineOptions } from '@/components/Analytics/chartOptions'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 

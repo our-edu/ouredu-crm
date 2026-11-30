@@ -181,6 +181,7 @@ import PinIcon from '@/components/Icons/PinIcon.vue'
 import LucideFlag from '~icons/lucide/flag'
 import LucideClipboardList from '~icons/lucide/clipboard-list'
 import LucideUserPlus from '~icons/lucide/user-plus'
+import LucideChartColumn from '~icons/lucide/chart-column'
 import { canUseMarketing } from '@/components/Marketing/marketing'
 import UserDropdown from '@/components/UserDropdown.vue'
 import SquareAsterisk from '@/components/Icons/SquareAsterisk.vue'
@@ -295,6 +296,7 @@ const links = [
 ]
 
 const marketingLinks = [
+  { label: 'Dashboard', icon: LucideChartColumn, to: 'Marketing Dashboard' },
   { label: 'Pages', icon: LucideFlag, to: 'Marketing Pages' },
   { label: 'Forms', icon: LucideClipboardList, to: 'Marketing Forms' },
   { label: 'Leads', icon: LucideUserPlus, to: 'Marketing Leads' },

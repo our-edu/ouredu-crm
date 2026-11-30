@@ -41,12 +41,12 @@
 </template>
 <script setup>
 // Call quality: talk time of answered calls ("Call Talk Time" report)
-import CallsChart from './CallsChart.vue'
-import ChartCard from './ChartCard.vue'
-import DataTable from './DataTable.vue'
-import SummaryCards from './SummaryCards.vue'
+import CallsChart from '@/components/Analytics/AnalyticsChart.vue'
+import ChartCard from '@/components/Analytics/ChartCard.vue'
+import DataTable from '@/components/Analytics/DataTable.vue'
+import SummaryCards from '@/components/Analytics/SummaryCards.vue'
 import { fmtDuration, fmtNumber, openDrill, useCallsData } from './calls'
-import { barOptions } from './chartOptions'
+import { barOptions } from '@/components/Analytics/chartOptions'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 

@@ -14,7 +14,7 @@
   </div>
 </template>
 <script setup>
-import { FORMATS } from './calls'
+import { FORMATS } from './analytics'
 import { computed } from 'vue'
 
 const props = defineProps({

@@ -70,12 +70,14 @@ import TalkTimeTab from './TalkTimeTab.vue'
 import DetailsTab from './DetailsTab.vue'
 import { FormControl, Switch, createResource } from 'frappe-ui'
 import { useStorage } from '@vueuse/core'
-import { computed, reactive, ref } from 'vue'
+import { computed, provide, reactive, ref } from 'vue'
 
 const props = defineProps({
   fromDate: { type: String, default: null },
   toDate: { type: String, default: null },
 })
+
+provide('analyticsEmptyText', __('No calls in this period'))
 
 const tabs = [
   { key: 'overview', label: __('Overview'), component: OverviewTab },

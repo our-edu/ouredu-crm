@@ -471,11 +471,10 @@ function getParams() {
   const view_name = _view?.name || ''
   const view_type = _view?.type || route.params.viewType || 'list'
   // filters passed in the URL (?filters={...}), e.g. by a dashboard's drill-down,
-  // are applied on top of the view's filters
-  const filters = {
-    ...((_view?.filters && JSON.parse(_view.filters)) || {}),
-    ...getRouteFilters(),
-  }
+  // replace the view's filters: the list shows exactly the rows behind the number
+  const filters = route.query.filters
+    ? getRouteFilters()
+    : (_view?.filters && JSON.parse(_view.filters)) || {}
   const order_by = _view?.order_by || 'modified desc'
   const group_by_field = _view?.group_by_field || 'owner'
   const columns = _view?.columns || ''
@@ -873,6 +872,12 @@ function updateFilter(filters) {
   view.value.filters = filters
   list.value.reload()
 
+  if (route.query.filters) {
+    // a list opened with filters in the URL (a dashboard's drill-down): keep the
+    // edited filters in the URL (reloads read them from there)
+    router.replace({ query: { ...route.query, filters: JSON.stringify(filters) } })
+    return
+  }
   if (!route.query.view) {
     createOrUpdateStandardView()
   }
@@ -1010,7 +1015,9 @@ function loadMoreKanban(columnName) {
 }
 
 function createOrUpdateStandardView() {
-  if (route.query.view) return
+  // not for a list opened with filters in the URL (a drill-down): its filters
+  // would replace the ones saved in the standard view
+  if (route.query.view || route.query.filters) return
   view.value.doctype = props.doctype
   call(
     'crm.fcrm.doctype.crm_view_settings.crm_view_settings.create_or_update_standard_view',

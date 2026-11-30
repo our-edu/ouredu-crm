@@ -18,13 +18,14 @@
           <td
             v-for="col in columns"
             :key="col.key"
-            class="whitespace-nowrap px-4 py-2 text-ink-gray-8"
+            class="px-4 py-2 text-ink-gray-8"
             :class="[
+              col.wrap ? 'min-w-48 max-w-md whitespace-normal break-words' : 'whitespace-nowrap',
               col.align === 'right' ? 'text-right' : '',
               drillOf(row, col) ? 'cursor-pointer underline decoration-dotted underline-offset-4' : '',
             ]"
             :style="heatStyle(row, col)"
-            @click="drillOf(row, col) && openDrill(drillOf(row, col), router)"
+            @click="onCell(row, col)"
           >
             {{ formatCell(row, col) }}
           </td>
@@ -46,14 +47,15 @@
   </div>
 </template>
 <script setup>
-// Table of the calls dashboard; a cell is clickable when `drill(row, col)` returns
-// a drill-down, and `heat: true` columns are shaded by their value.
-import { FORMATS, openDrill } from './calls'
+// Table of the dashboards; a cell is clickable when `drill(row, col)` returns
+// a drill-down ({doctype, filters}: opens that list) or a function (called),
+// `heat: true` columns are shaded by their value and `wrap: true` ones wrap long text.
+import { FORMATS, openDrill } from './analytics'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
 const props = defineProps({
-  // [{key, label, format?: number|percent|duration|text, align?, heat?}]
+  // [{key, label, format?: number|percent|duration|text, align?, heat?, wrap?}]
   columns: { type: Array, required: true },
   rows: { type: Array, required: true },
   totals: { type: Object, default: null },
@@ -77,6 +79,12 @@ function formatCell(row, col) {
 
 function drillOf(row, col) {
   return props.drill(row, col)
+}
+
+function onCell(row, col) {
+  const drill = drillOf(row, col)
+  if (typeof drill === 'function') drill()
+  else if (drill) openDrill(drill, router)
 }
 
 function heatStyle(row, col) {

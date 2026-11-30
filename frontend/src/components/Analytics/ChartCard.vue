@@ -11,17 +11,22 @@
       {{ __('Loading...') }}
     </div>
     <div v-else-if="empty" class="flex h-40 items-center justify-center text-base text-ink-gray-5">
-      {{ __('No calls in this period') }}
+      {{ emptyText || dashboardEmptyText || __('No data for these filters') }}
     </div>
     <slot v-else />
   </div>
 </template>
 <script setup>
+import { inject } from 'vue'
+
 defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
   loading: { type: Boolean, default: false },
   empty: { type: Boolean, default: false },
   wide: { type: Boolean, default: false },
+  emptyText: { type: String, default: '' },
 })
+// a dashboard's own wording of "nothing to show" (provide('analyticsEmptyText', ...))
+const dashboardEmptyText = inject('analyticsEmptyText', '')
 </script>

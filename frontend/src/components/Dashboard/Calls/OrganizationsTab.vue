@@ -51,12 +51,12 @@
 // "Calls vs Organizations Count" report: the call Type comes from the dashboard's
 // filter (Both / Outgoing / Incoming); the status is chosen here (Completed by
 // default, like the report).
-import CallsChart from './CallsChart.vue'
-import ChartCard from './ChartCard.vue'
-import DataTable from './DataTable.vue'
-import SummaryCards from './SummaryCards.vue'
+import CallsChart from '@/components/Analytics/AnalyticsChart.vue'
+import ChartCard from '@/components/Analytics/ChartCard.vue'
+import DataTable from '@/components/Analytics/DataTable.vue'
+import SummaryCards from '@/components/Analytics/SummaryCards.vue'
 import { fmtNumber, fmtPercent, openDrill, useCallsData } from './calls'
-import { barOptions } from './chartOptions'
+import { barOptions } from '@/components/Analytics/chartOptions'
 import { FormControl, createResource } from 'frappe-ui'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
