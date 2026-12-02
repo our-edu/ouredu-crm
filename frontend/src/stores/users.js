@@ -87,7 +87,11 @@ export const usersStore = defineStore('crm-users', () => {
 
   const isCrmUser = (user) => {
     user = user || session.user
-    return users.data.crmUsers?.find((u) => u.name === user)
+    return (
+      users.data.crmUsers?.find((u) => u.name === user) ||
+      // a role another app lets into the portal (crm_portal_roles hook)
+      users.data.allUsers?.find((u) => u.name === user && u.is_portal_user)
+    )
   }
 
   return {

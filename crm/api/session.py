@@ -4,10 +4,19 @@ from frappe import _
 CRM_ALLOWED_ROLES = ["System Manager", "Sales Manager", "Sales User"]
 
 
+def get_crm_portal_roles():
+	"""Roles that may open the CRM portal: the CRM's own roles plus the roles other
+	apps add with the `crm_portal_roles` hook (a list of role names), e.g. a
+	marketing team that only uses part of the portal. What such a role can see and
+	change in the portal is up to its role permissions (and the app that adds it)."""
+	extra = [role for role in frappe.get_hooks("crm_portal_roles") or [] if role not in CRM_ALLOWED_ROLES]
+	return CRM_ALLOWED_ROLES + extra
+
+
 def get_session_role_flags():
 	roles = set(frappe.get_roles())
 
-	if not roles.intersection(set(CRM_ALLOWED_ROLES)):
+	if not roles.intersection(set(get_crm_portal_roles())):
 		frappe.throw(_("You are not permitted to access CRM resources."), frappe.PermissionError)
 
 	return {
@@ -42,6 +51,10 @@ def get_users():
 	).run(as_dict=1)
 
 	crm_users = []
+	# users of a portal role added by another app (crm_portal_roles hook): they may
+	# open the portal, but aren't sales users (not offered as assignees etc.)
+	extra_portal_roles = set(get_crm_portal_roles()) - set(CRM_ALLOWED_ROLES)
+	portal_only_users = []
 	system_language = frappe.db.get_single_value("System Settings", "language")
 
 	for user in users:
@@ -69,9 +82,12 @@ def get_users():
 
 		if user.role in ("System Manager", "Sales Manager", "Sales User"):
 			crm_users.append(user)
+		elif extra_portal_roles.intersection(user.roles):
+			user.is_portal_user = True
+			portal_only_users.append(user)
 
 	if not session_roles["is_system_manager"]:
-		users = crm_users
+		users = crm_users + portal_only_users
 
 	return users, crm_users
 

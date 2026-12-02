@@ -68,8 +68,10 @@ def check_app_permission():
 	if "FCRM" not in allowed_modules:
 		return False
 
+	from crm.api.session import get_crm_portal_roles
+
 	roles = frappe.get_roles()
-	if any(role in ["System Manager", "Sales User", "Sales Manager"] for role in roles):
+	if any(role in get_crm_portal_roles() for role in roles):
 		return True
 
 	return False
