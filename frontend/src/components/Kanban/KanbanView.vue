@@ -63,6 +63,7 @@
                 </template>
               </Dropdown>
               <Button
+                v-if="!options.readOnly"
                 icon="plus"
                 variant="ghost"
                 @click="options.onNewClick(column)"
@@ -73,6 +74,7 @@
             <Draggable
               :list="column.data"
               group="fields"
+              :disabled="Boolean(options.readOnly)"
               item-key="name"
               class="flex flex-col gap-3.5 flex-1"
               :delay="isTouchScreenDevice() ? 200 : 0"

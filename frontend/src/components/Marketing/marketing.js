@@ -11,7 +11,9 @@ export const MARKETING_ROLES = ['Marketing Manager', 'Marketing User']
 export const marketing = {
   pages: {
     doctype: 'Meta Page',
-    label: 'Pages',
+    // shown as "Accounts" (the Meta pages the leads come from)
+    label: 'Accounts',
+    listLabel: 'Marketing Accounts',
     listRoute: 'Marketing Pages',
     docRoute: 'Marketing Page',
     param: 'pageId',
@@ -36,6 +38,31 @@ export const marketing = {
     titleField: 'lead_id',
     emptyIcon: 'user-plus',
   },
+}
+
+// Sales workflow pages a marketing-only user may open (read-only)
+export const MARKETING_SALES_ROUTES = ['Leads', 'Lead', 'Deals', 'Deal']
+const FULL_ACCESS_ROLES = ['Sales Manager', 'System Manager']
+
+// A marketing team member without a sales / admin role: sees only Leads and Deals
+// of the sales workflow, read-only (enforced on the server too: fcrm_meta_integration
+// marketing_access.py).
+export function isMarketingOnly() {
+  const { hasRole } = usersStore()
+  return (
+    MARKETING_ROLES.some((role) => hasRole(role)) &&
+    !FULL_ACCESS_ROLES.some((role) => hasRole(role))
+  )
+}
+
+// May a marketing-only user open this route?
+export function marketingOnlyCanOpen(routeName) {
+  const name = String(routeName || '')
+  return (
+    MARKETING_SALES_ROUTES.includes(name) ||
+    name.startsWith('Marketing ') ||
+    ['Not Permitted', 'Invalid Page', 'Notifications'].includes(name)
+  )
 }
 
 export function canUseMarketing() {

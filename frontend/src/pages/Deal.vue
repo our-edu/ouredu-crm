@@ -18,16 +18,31 @@
     </template>
     <template v-if="!errorTitle" #right-header>
       <CustomActions
-        v-if="document._actions?.length"
+        v-if="!readOnly && document._actions?.length"
         :actions="document._actions"
       />
       <CustomActions
-        v-if="document.actions?.length"
+        v-if="!readOnly && document.actions?.length"
         :actions="document.actions"
       />
-      <AssignTo v-model="assignees.data" doctype="CRM Deal" :docname="dealId" />
+      <AssignTo
+        v-if="!readOnly"
+        v-model="assignees.data"
+        doctype="CRM Deal"
+        :docname="dealId"
+      />
+      <!-- read-only: the status, not changeable -->
+      <Button
+        v-if="readOnly && doc.status"
+        :label="statusLabel(doc.status)"
+        class="pointer-events-none"
+      >
+        <template #prefix>
+          <IndicatorIcon :class="getDealStatus(doc.status).color" />
+        </template>
+      </Button>
       <Dropdown
-        v-if="doc && document.statuses"
+        v-if="!readOnly && doc && document.statuses"
         :options="statuses"
         placement="right"
       >
@@ -91,13 +106,14 @@
           </Tooltip>
           <div class="flex gap-1.5">
             <Button
-              v-if="callEnabled"
+              v-if="callEnabled && !readOnly"
               :tooltip="__('Make a Call')"
               :icon="PhoneIcon"
               @click="triggerCall"
             />
 
             <Button
+              v-if="!readOnly"
               :tooltip="__('Send an Email')"
               :icon="Email2Icon"
               @click="
@@ -126,6 +142,7 @@
             />
 
             <Button
+              v-if="!readOnly"
               :tooltip="__('Attach a File')"
               :icon="AttachmentIcon"
               @click="showFilesUploader = true"
@@ -136,7 +153,7 @@
             </GoToMenu>
 
             <Button
-              v-if="canDelete"
+              v-if="canDelete && !readOnly"
               :tooltip="__('Delete')"
               variant="subtle"
               icon="trash-2"
@@ -165,7 +182,7 @@
           @afterFieldChange="reloadResources"
         >
           <template #actions="{ section }">
-            <div v-if="section.name == 'contacts_section'" class="pr-2">
+            <div v-if="!readOnly && section.name == 'contacts_section'" class="pr-2">
               <Link
                 value=""
                 doctype="Contact"
@@ -240,7 +257,7 @@
                           />
                         </div>
                         <div class="flex items-center">
-                          <Dropdown :options="contactOptions(contact)">
+                          <Dropdown v-if="!readOnly" :options="contactOptions(contact)">
                             <Button
                               icon="more-horizontal"
                               class="text-ink-gray-5"
@@ -248,6 +265,7 @@
                             />
                           </Dropdown>
                           <Button
+                            v-if="!readOnly"
                             variant="ghost"
                             :tooltip="__('View Contact')"
                             :icon="ArrowUpRightIcon"
@@ -400,6 +418,8 @@ import {
   isTranslatable,
 } from '@/utils'
 import { getView } from '@/utils/view'
+import { isMarketingOnly } from '@/components/Marketing/marketing'
+import { provideReadOnly } from '@/composables/readOnly'
 import { getSettings } from '@/stores/settings'
 import { globalStore } from '@/stores/global'
 import { statusesStore } from '@/stores/statuses'
@@ -464,6 +484,10 @@ const {
 } = useDocument('CRM Deal', props.dealId)
 
 const canDelete = computed(() => permissions.data?.permissions?.delete || false)
+
+// the marketing team sees deals read-only (enforced on the server too)
+const readOnly = computed(() => isMarketingOnly())
+provideReadOnly(readOnly)
 
 const doc = computed(() => document.doc || {})
 

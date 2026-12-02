@@ -30,6 +30,7 @@
         </TextInput>
       </div>
     </div>
+    <template v-if="!readOnly">
     <Button
       v-if="title == 'Emails'"
       variant="solid"
@@ -103,9 +104,11 @@
         />
       </template>
     </Dropdown>
+    </template>
   </div>
 </template>
 <script setup>
+import { useReadOnly } from '@/composables/readOnly'
 import MultiActionButton from '@/components/MultiActionButton.vue'
 import Email2Icon from '@/components/Icons/Email2Icon.vue'
 import CommentIcon from '@/components/Icons/CommentIcon.vue'
@@ -131,6 +134,9 @@ const props = defineProps({
 })
 
 const { makeCall } = globalStore()
+
+// a read-only page (the marketing team on leads / deals): no editing actions
+const readOnly = useReadOnly()
 
 const tabIndex = defineModel({ type: Number })
 const showWhatsappTemplates = defineModel('showWhatsappTemplates', {

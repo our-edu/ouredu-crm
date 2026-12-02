@@ -1,7 +1,11 @@
 <template>
   <LayoutHeader>
     <template #left-header>
-      <ViewBreadcrumbs v-model="viewControls" :routeName="config.listRoute" />
+      <ViewBreadcrumbs
+        v-model="viewControls"
+        :routeName="config.listRoute"
+        :label="config.listLabel"
+      />
     </template>
     <template #right-header>
       <CustomActions
@@ -88,16 +92,16 @@ const config = marketing[props.entity]
 // "Fetch …" button of each list: get the records from Meta
 const fetchActions = {
   pages: {
-    label: 'Fetch Pages',
+    label: 'Fetch Accounts',
     run: () => marketingApi('fetch_pages'),
     success: (r) =>
-      __('Found {0} page(s), {1} new.', [r?.total ?? 0, r?.created ?? 0]),
+      __('Found {0} account(s), {1} new.', [r?.total ?? 0, r?.created ?? 0]),
   },
   forms: {
     label: 'Fetch Forms',
     run: () => marketingApi('fetch_forms'),
     success: (r) => {
-      let message = __('Fetched {0} form(s) from {1} page(s).', [
+      let message = __('Fetched {0} form(s) from {1} account(s).', [
         r?.forms ?? 0,
         r?.pages ?? 0,
       ])

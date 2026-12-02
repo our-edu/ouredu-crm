@@ -41,12 +41,6 @@
             <div class="text-xs text-ink-gray-5">{{ __('Total Marks') }}</div>
             <div class="text-base text-ink-gray-9">{{ totalMarks }}</div>
           </div>
-          <Switch
-            v-model="draft.full_mark_open_ended"
-            :label="__('Full Mark to Open-ended')"
-            :description="__('An answered open ended question gets its full marks, an unanswered one zero.')"
-            :disabled="readOnly"
-          />
         </div>
         <div v-if="template.data.forms.length" class="flex flex-wrap items-center gap-2 text-base">
           <span class="text-ink-gray-5">{{ __('Evaluation template of') }}</span>
@@ -126,7 +120,7 @@
           {{
             draft.full_mark_open_ended
               ? __('Answered: full marks. Not answered: zero.')
-              : __('Not scored automatically (enable Full Mark to Open-ended).')
+              : __('Not scored automatically.')
           }}
         </div>
       </div>
@@ -157,7 +151,6 @@ import {
   Badge,
   Breadcrumbs,
   FormControl,
-  Switch,
   createResource,
   usePageMeta,
 } from 'frappe-ui'

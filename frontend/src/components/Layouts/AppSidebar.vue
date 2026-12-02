@@ -182,7 +182,11 @@ import LucideFlag from '~icons/lucide/flag'
 import LucideClipboardList from '~icons/lucide/clipboard-list'
 import LucideUserPlus from '~icons/lucide/user-plus'
 import LucideChartColumn from '~icons/lucide/chart-column'
-import { canUseMarketing } from '@/components/Marketing/marketing'
+import {
+  canUseMarketing,
+  isMarketingOnly,
+  marketingOnlyCanOpen,
+} from '@/components/Marketing/marketing'
 import UserDropdown from '@/components/UserDropdown.vue'
 import SquareAsterisk from '@/components/Icons/SquareAsterisk.vue'
 import LeadsIcon from '@/components/Icons/LeadsIcon.vue'
@@ -297,7 +301,7 @@ const links = [
 
 const marketingLinks = [
   { label: 'Dashboard', icon: LucideChartColumn, to: 'Marketing Dashboard' },
-  { label: 'Pages', icon: LucideFlag, to: 'Marketing Pages' },
+  { label: 'Accounts', icon: LucideFlag, to: 'Marketing Pages' },
   { label: 'Forms', icon: LucideClipboardList, to: 'Marketing Forms' },
   { label: 'Leads', icon: LucideUserPlus, to: 'Marketing Leads' },
 ]
@@ -309,6 +313,8 @@ const allViews = computed(() => {
       hideLabel: true,
       opened: true,
       views: links.filter((link) => {
+        // the marketing team sees only Leads and Deals of the sales workflow
+        if (isMarketingOnly() && !marketingOnlyCanOpen(link.to)) return false
         if (link.condition) {
           return link.condition()
         }
@@ -344,6 +350,9 @@ const allViews = computed(() => {
 })
 
 function parseView(views) {
+  if (isMarketingOnly()) {
+    views = views.filter((view) => marketingOnlyCanOpen(view.route_name || 'Leads'))
+  }
   return views.map((view) => {
     return {
       label: view.label,

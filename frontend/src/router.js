@@ -2,7 +2,11 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { usersStore } from '@/stores/users'
 import { sessionStore } from '@/stores/session'
 import { viewsStore } from '@/stores/views'
-import { canUseMarketing } from '@/components/Marketing/marketing'
+import {
+  canUseMarketing,
+  isMarketingOnly,
+  marketingOnlyCanOpen,
+} from '@/components/Marketing/marketing'
 
 const routes = [
   {
@@ -204,6 +208,9 @@ router.beforeEach(async (to, from, next) => {
 
   if (isLoggedIn && to.name !== 'Not Permitted' && !isCrmUser()) {
     next({ name: 'Not Permitted' })
+  } else if (isLoggedIn && isMarketingOnly() && !marketingOnlyCanOpen(to.name)) {
+    // the marketing team sees only Leads and Deals of the sales workflow
+    next({ name: to.name === 'Home' ? 'Leads' : 'Not Permitted' })
   } else if (to.name === 'Home' && isLoggedIn) {
     const { views, getDefaultView } = viewsStore()
     await views.promise

@@ -5,10 +5,11 @@
     </template>
     <template #right-header>
       <CustomActions
-        v-if="dealsListView?.customListActions"
+        v-if="!readOnly && dealsListView?.customListActions"
         :actions="dealsListView.customListActions"
       />
       <Button
+        v-if="!readOnly"
         variant="solid"
         :label="__('Create')"
         iconLeft="plus"
@@ -37,6 +38,7 @@
         query: { view: route.query.view, viewType: route.params.viewType },
       }),
       onNewClick: (column) => onNewClick(column),
+      readOnly,
     }"
     @update="(data) => viewControls.updateKanbanSettings(data)"
     @loadMore="(columnName) => viewControls.loadMoreKanban(columnName)"
@@ -214,6 +216,7 @@
     :rows="rows"
     :columns="columns"
     :options="{
+      selectable: !readOnly,
       showTooltip: false,
       resizeColumn: true,
       rowCount: deals.data.row_count,
@@ -242,6 +245,7 @@
 </template>
 
 <script setup>
+import { isMarketingOnly } from '@/components/Marketing/marketing'
 import ViewBreadcrumbs from '@/components/ViewBreadcrumbs.vue'
 import MultipleAvatar from '@/components/MultipleAvatar.vue'
 import CustomActions from '@/components/CustomActions.vue'
@@ -283,6 +287,8 @@ const { showModal } = useDoctypeModal()
 
 const route = useRoute()
 
+// the marketing team sees this list read-only (enforced on the server too)
+const readOnly = isMarketingOnly()
 const dealsListView = ref(null)
 const showDealModal = ref(false)
 

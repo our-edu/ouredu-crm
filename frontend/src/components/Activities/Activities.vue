@@ -47,7 +47,7 @@
         <div
           v-for="note in activities"
           :key="note.name"
-          @click="modalRef.showNote(note)"
+          @click="!readOnly && modalRef.showNote(note)"
         >
           <NoteArea v-model="all_activities" :note="note" />
         </div>
@@ -423,7 +423,7 @@
   </FadedScrollableDiv>
   <div>
     <CommunicationArea
-      v-if="['Emails', 'Comments', 'Activity'].includes(title)"
+      v-if="!readOnly && ['Emails', 'Comments', 'Activity'].includes(title)"
       ref="emailBox"
       v-model="doc"
       v-model:reload="reload_email"
@@ -467,6 +467,7 @@
   />
 </template>
 <script setup>
+import { useReadOnly } from '@/composables/readOnly'
 import ActivityHeader from '@/components/Activities/ActivityHeader.vue'
 import EmailArea from '@/components/Activities/EmailArea.vue'
 import CommentArea from '@/components/Activities/CommentArea.vue'
@@ -556,6 +557,9 @@ const doc = computed(() => _document.doc || {})
 
 const reload_email = ref(false)
 const modalRef = ref(null)
+
+// a read-only page (the marketing team on leads / deals): no editing actions
+const readOnly = useReadOnly()
 const showFilesUploader = ref(false)
 
 const title = computed(() => props.tabs?.[tabIndex.value]?.name || 'Activity')

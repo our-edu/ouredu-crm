@@ -294,6 +294,7 @@
   </div>
 </template>
 <script setup>
+import { useReadOnly } from '@/composables/readOnly'
 import Password from '@/components/Controls/Password.vue'
 import FormattedInput from '@/components/Controls/FormattedInput.vue'
 import DurationInput from '@/components/Controls/DurationInput.vue'
@@ -364,6 +365,7 @@ const formDocument = ref(null)
 
 // Standalone mode: context injected from FieldLayout when context prop is set
 const standaloneContext = inject('fieldLayoutContext', null)
+const pageReadOnly = useReadOnly()
 
 if (standaloneContext) {
   // Standalone mode — no useDocument, no scripting triggers
@@ -513,7 +515,8 @@ const field = computed(() => {
       field.mandatory_depends_on,
       data.value,
     ),
-    read_only: effectiveReadOnly,
+    // a read-only page (e.g. the marketing team on leads / deals): no field editable
+    read_only: pageReadOnly.value || effectiveReadOnly,
   }
 
   _field.visible = isFieldVisible(_field, scriptHidden)

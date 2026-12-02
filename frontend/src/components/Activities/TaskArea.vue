@@ -3,7 +3,7 @@
     <div v-for="(task, i) in tasks" :key="task.name">
       <div
         class="activity flex cursor-pointer gap-6 rounded p-2.5 duration-300 ease-in-out hover:bg-surface-gray-1"
-        @click="modalRef.showTask(task)"
+        @click="!readOnly && modalRef.showTask(task)"
       >
         <div class="flex flex-1 flex-col gap-1.5 text-base truncate">
           <div class="font-medium text-ink-gray-9 truncate">
@@ -36,7 +36,7 @@
             </div>
           </div>
         </div>
-        <div class="flex items-center gap-1">
+        <div v-if="!readOnly" class="flex items-center gap-1">
           <Dropdown
             :options="taskStatusOptions(modalRef.updateTaskStatus, task)"
           >
@@ -91,6 +91,7 @@
   </div>
 </template>
 <script setup>
+import { useReadOnly } from '@/composables/readOnly'
 import CalendarIcon from '@/components/Icons/CalendarIcon.vue'
 import TaskStatusIcon from '@/components/Icons/TaskStatusIcon.vue'
 import TaskPriorityIcon from '@/components/Icons/TaskPriorityIcon.vue'
@@ -108,4 +109,7 @@ defineProps({
 
 const { getUser } = usersStore()
 const { $dialog } = globalStore()
+
+// a read-only page (the marketing team on leads / deals): no editing actions
+const readOnly = useReadOnly()
 </script>

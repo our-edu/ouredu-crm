@@ -17,7 +17,7 @@
             <template v-if="!preview" #actions>
               <slot name="actions" v-bind="{ section }">
                 <Button
-                  v-if="section.showEditButton"
+                  v-if="section.showEditButton && !pageReadOnly"
                   variant="ghost"
                   class="w-7 mr-2"
                   :icon="EditIcon"
@@ -398,6 +398,7 @@
 </template>
 
 <script setup>
+import { useReadOnly } from '@/composables/readOnly'
 import Password from '@/components/Controls/Password.vue'
 import FormattedInput from '@/components/Controls/FormattedInput.vue'
 import DurationInput from '@/components/Controls/DurationInput.vue'
@@ -449,6 +450,7 @@ const { getFormattedPercent, getFormattedFloat, getFormattedCurrency } =
 const { users, isManager, getUser } = usersStore()
 
 const showSidePanelModal = ref(false)
+const pageReadOnly = useReadOnly()
 
 let document = { doc: {} }
 let triggerOnChange
@@ -531,7 +533,8 @@ function parsedField(field) {
       field.mandatory_depends_on,
       doc.value,
     ),
-    read_only: effectiveReadOnly,
+    // a read-only page (e.g. the marketing team on leads / deals): no field editable
+    read_only: pageReadOnly.value || effectiveReadOnly,
   }
 
   _field.visible = isFieldVisible(_field, overrides?.hidden)

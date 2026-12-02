@@ -58,6 +58,7 @@
             </template>
           </Badge>
           <Button
+            v-if="!readOnly"
             variant="solid"
             :loading="saving"
             :disabled="!hasAnswers"
@@ -114,6 +115,7 @@
               :value="option"
               v-model="selectedAnswers[question.name]"
               class="w-3.5 h-3.5 text-ink-blue-3 focus:ring-outline-blue-3"
+              :disabled="readOnly"
             />
             <input
               v-else
@@ -121,6 +123,7 @@
               :value="option"
               :checked="selectedAnswers[question.name]?.includes(option)"
               @change="toggleCheckbox(question.name, option)"
+              :disabled="readOnly"
               class="w-3.5 h-3.5 text-ink-blue-3 rounded-sm focus:ring-outline-blue-3"
             />
             <span class="text-sm text-ink-gray-9" v-html="option" />
@@ -134,6 +137,7 @@
             :placeholder="__('Write your answer here...')"
             :rows="3"
             v-model="selectedAnswers[question.name]"
+            :disabled="readOnly"
           />
         </div>
       </div>
@@ -142,6 +146,7 @@
 </template>
 
 <script setup>
+import { useReadOnly } from '@/composables/readOnly'
 import { ref, computed, watch, reactive } from 'vue'
 import {
   Button,
@@ -159,6 +164,9 @@ const props = defineProps({
   docname: { type: String, required: true },
   doc: { type: Object, default: () => ({}) },
 })
+
+// a read-only page (the marketing team on leads / deals): no editing actions
+const readOnly = useReadOnly()
 
 const emit = defineEmits(['updateField'])
 
