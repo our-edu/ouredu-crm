@@ -301,6 +301,8 @@ import { getMeta } from '@/stores/meta'
 import { useDocument } from '@/data/document'
 import { isMobileView } from '@/composables/settings'
 import { canUseWhatsApp } from '@/composables/whatsapp'
+import { erpnextEnabled } from '@/composables/erpnext'
+import QuotationIcon from '~icons/lucide/file-text'
 import { callEnabled } from '@/composables/telephony'
 import { useActiveTabManager } from '@/composables/useActiveTabManager'
 import {
@@ -478,6 +480,12 @@ const tabs = computed(() => {
       label: __('WhatsApp'),
       icon: WhatsAppIcon,
       condition: () => canUseWhatsApp.value,
+    },
+    {
+      name: 'Sales',
+      label: __('Sales'),
+      icon: QuotationIcon,
+      condition: () => erpnextEnabled.value,
     },
   ]
   return tabOptions.filter((tab) => (tab.condition ? tab.condition() : true))
