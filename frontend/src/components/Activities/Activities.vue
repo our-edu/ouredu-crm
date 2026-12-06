@@ -25,6 +25,12 @@
       <EventArea :doctype="doctype" :docname="docname" />
     </div>
     <div
+      v-else-if="title == 'Sales'"
+      class="flex h-full flex-col px-3 pb-3 sm:px-10 sm:pb-5"
+    >
+      <SalesDocumentsArea :docname="docname" />
+    </div>
+    <div
       v-else-if="
         activities?.length ||
         (filteredWhatsappMessages.length && title == 'WhatsApp')
@@ -489,6 +495,7 @@ import AttachmentIcon from '@/components/Icons/AttachmentIcon.vue'
 import WhatsAppIcon from '@/components/Icons/WhatsAppIcon.vue'
 import LucideLinkedin from '~icons/lucide/linkedin'
 import EventArea from '@/components/Activities/EventArea.vue'
+import SalesDocumentsArea from '@/components/Activities/SalesDocumentsArea.vue'
 import WhatsAppArea from '@/components/Activities/WhatsAppArea.vue'
 import WhatsAppBox from '@/components/Activities/WhatsAppBox.vue'
 import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'

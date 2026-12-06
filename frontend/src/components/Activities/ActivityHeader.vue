@@ -81,6 +81,13 @@
       iconLeft="plus"
       @click="showFilesUploader = true"
     />
+    <Button
+      v-else-if="title == 'Sales'"
+      variant="solid"
+      :label="__('New Quotation')"
+      iconLeft="plus"
+      @click="createQuotation(doc)"
+    />
     <div v-else-if="title == 'WhatsApp'" class="flex gap-2 shrink-0">
       <Button
         :label="__('Send Template')"
@@ -122,6 +129,7 @@ import LucideMessageSquareShare from '~icons/lucide/message-square-share'
 import { globalStore } from '@/stores/global'
 import { canUseWhatsApp } from '@/composables/whatsapp'
 import { callEnabled } from '@/composables/telephony'
+import { createQuotation } from '@/composables/erpnext'
 import { Dropdown, TextInput } from 'frappe-ui'
 import { computed, h } from 'vue'
 
