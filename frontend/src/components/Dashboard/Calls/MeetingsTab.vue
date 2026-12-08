@@ -13,38 +13,38 @@
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <ChartCard
         :title="__('Completed Calls vs Meetings')"
-        :subtitle="__('From the Connected Calls to Meetings report')"
+        :report="meetings.data?.conversion_report"
         :loading="meetings.loading && !meetings.data"
         :empty="!conversion.length"
       >
         <CallsChart
           :options="barOptions({ categories: conversion.map((r) => r.agent), series: [{ name: __('Completed Calls'), values: conversion.map((r) => r.completed_calls), color: '#318AD8' }, { name: __('Meetings'), values: conversion.map((r) => r.meetings), color: '#48BB74' }], horizontal: true, format: fmtNumber })"
           :height="Math.max(260, conversion.length * 34 + 90)"
-          @select="(e) => openDrill(e.seriesIndex === 1 ? conversion[e.dataIndex]?.meetings_drill : conversion[e.dataIndex]?.calls_drill, router)"
+          @select="(e) => openDrill(conversion[e.dataIndex]?.report_drill, router)"
         />
       </ChartCard>
       <ChartCard
-        :loading="meetings.loading && !meetings.data" :title="__('Conversion Ratio')" :subtitle="__('Meetings / completed calls')" :empty="!conversion.length">
+        :loading="meetings.loading && !meetings.data" :title="__('Conversion Ratio')" :subtitle="__('Meetings / completed calls')" :report="meetings.data?.conversion_report" :empty="!conversion.length">
         <CallsChart
           :options="barOptions({ categories: byRatio.map((r) => r.agent), series: [{ name: __('Conversion Ratio'), values: byRatio.map((r) => r.conversion_ratio), color: '#9C45E3' }], horizontal: true, format: fmtPercent })"
           :height="Math.max(260, conversion.length * 28 + 60)"
-          @select="(e) => openDrill(byRatio[e.dataIndex]?.meetings_drill, router)"
+          @select="(e) => openDrill(byRatio[e.dataIndex]?.report_drill, router)"
         />
       </ChartCard>
       <ChartCard
-        :loading="meetings.loading && !meetings.data" :title="__('Meeting Outcomes')" :subtitle="__('From the Meetings Status report')" :empty="!outcomeTotals.length">
+        :loading="meetings.loading && !meetings.data" :title="__('Meeting Outcomes')" :report="meetings.data?.outcomes?.report" :empty="!outcomeTotals.length">
         <CallsChart
           :options="donutOptions({ items: outcomeTotals.map((o, i) => ({ name: o.label, value: o.value, color: PALETTE[i % PALETTE.length] })), format: fmtNumber })"
           :height="260"
-          :clickable="false"
+          @select="openDrill(meetings.data?.outcomes?.report, router)"
         />
       </ChartCard>
       <ChartCard
-        :loading="meetings.loading && !meetings.data" :title="__('Meeting Outcomes per Agent')" :empty="!outcomeRows.length">
+        :loading="meetings.loading && !meetings.data" :title="__('Meeting Outcomes per Agent')" :report="meetings.data?.outcomes?.report" :empty="!outcomeRows.length">
         <CallsChart
           :options="barOptions({ categories: outcomeRows.map((r) => r.agent), series: outcomeKeys.map((o, i) => ({ name: o.label, values: outcomeRows.map((r) => r[o.key] || 0), color: PALETTE[i % PALETTE.length] })), horizontal: true, stacked: true, format: fmtNumber })"
           :height="Math.max(260, outcomeRows.length * 28 + 90)"
-          @select="(e) => openDrill(outcomeRows[e.dataIndex]?.drill, router)"
+          @select="(e) => openDrill(outcomeRows[e.dataIndex]?.report_drill, router)"
         />
       </ChartCard>
     </div>

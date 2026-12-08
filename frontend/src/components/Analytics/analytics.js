@@ -104,16 +104,30 @@ export const PORTAL_LISTS = {
   'Meta Page': 'Marketing Pages',
 }
 
-// Open the list behind a clicked number: `drill` = {doctype, filters} from the API
-// (the dashboard's filters narrowed by what was clicked).
+// Open what is behind a clicked number, in a new tab, so the dashboard stays open.
+// `drill` from the API (the dashboard's filters narrowed by what was clicked) is
+// a list = {doctype, filters}, or a report = {report, filters}.
 export function openDrill(drill, router) {
-  if (!drill) return
+  if (drill) window.open(drillUrl(drill, router), '_blank')
+}
+
+// Open a CRM portal page (a vue-router location) in a new tab.
+export function openRoute(location, router) {
+  window.open(router.resolve(location).href, '_blank')
+}
+
+// The desk page of a report, with its filters set.
+export function reportUrl({ report, filters }) {
+  return `/desk/query-report/${encodeURIComponent(report)}?${new URLSearchParams(filters || {})}`
+}
+
+function drillUrl(drill, router) {
+  if (drill.report) return reportUrl(drill)
   const route = PORTAL_LISTS[drill.doctype]
   if (route) {
-    router.push({ name: route, query: { filters: JSON.stringify(drill.filters) } })
-    return
+    return router.resolve({ name: route, query: { filters: JSON.stringify(drill.filters) } }).href
   }
-  // no CRM portal list (e.g. Event: meetings): open the desk list
+  // no CRM portal list (e.g. Event: meetings): the desk list
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(drill.filters || {})) {
     if (Array.isArray(value)) {
@@ -124,5 +138,5 @@ export function openDrill(drill, router) {
     }
   }
   const slug = drill.doctype.toLowerCase().replace(/ /g, '-')
-  window.open(`/desk/${slug}?${query.toString()}`, '_blank')
+  return `/desk/${slug}?${query.toString()}`
 }

@@ -8,30 +8,44 @@
     <SummaryCards :items="organizations.data?.summary" />
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <ChartCard
-        :title="__('Calls vs Distinct Organizations per Agent')"
-        :subtitle="__('From the Calls vs Organizations Count report')"
+        :title="__('Calls vs Organizations per Agent')"
+        :report="organizations.data?.report"
         :loading="organizations.loading && !organizations.data"
         :empty="!rows.length"
       >
         <CallsChart
           :options="barOptions({ categories: rows.map((r) => r.agent), series: [{ name: __('Calls'), values: rows.map((r) => r.calls), color: '#318AD8' }, { name: __('Organizations'), values: rows.map((r) => r.organizations), color: '#48BB74' }], horizontal: true, format: fmtNumber })"
           :height="Math.max(260, rows.length * 34 + 90)"
-          @select="(e) => openDrill(rows[e.dataIndex]?.drill, router)"
+          @select="(e) => openDrill(rows[e.dataIndex]?.report_drill, router)"
         />
       </ChartCard>
       <ChartCard
         :loading="organizations.loading && !organizations.data"
         :title="__('Coverage')"
         :subtitle="__('Distinct organizations / calls: higher = reaching more organizations')"
+        :report="organizations.data?.report"
         :empty="!rows.length"
       >
         <CallsChart
           :options="barOptions({ categories: coverage.map((r) => r.agent), series: [{ name: __('Coverage'), values: coverage.map((r) => r.coverage), color: '#2EC4B6' }], horizontal: true, format: fmtPercent })"
           :height="Math.max(260, rows.length * 28 + 60)"
-          @select="(e) => openDrill(coverage[e.dataIndex]?.drill, router)"
+          @select="(e) => openDrill(coverage[e.dataIndex]?.report_drill, router)"
         />
       </ChartCard>
     </div>
+    <ChartCard
+      :title="__('Calls vs Distinct Organizations')"
+      :subtitle="__('Click a bar to open the report')"
+      :report="organizations.data?.distinct?.report"
+      :loading="organizations.loading && !organizations.data"
+      :empty="!distinctTotals.length"
+    >
+      <CallsChart
+        :options="barOptions({ categories: distinctTotals.map((t) => t.label), series: [{ name: __('Count'), values: distinctTotals.map((t) => t.value), color: '#318AD8' }], horizontal: true, format: fmtNumber })"
+        :height="Math.max(220, distinctTotals.length * 34 + 60)"
+        @select="openDrill(organizations.data?.distinct?.report, router)"
+      />
+    </ChartCard>
     <ChartCard
         :loading="organizations.loading && !organizations.data" :title="__('Table')" :empty="!rows.length">
       <DataTable
@@ -48,7 +62,8 @@
   </div>
 </template>
 <script setup>
-// "Calls vs Organizations Count" report: the call Type comes from the dashboard's
+// "Calls vs Organizations Count" report (per agent) and the totals of the "Calls vs
+// Distinct Organizations" report. The call Type comes from the dashboard's
 // filter (Both / Outgoing / Incoming); the status is chosen here (Completed by
 // default, like the report).
 import CallsChart from '@/components/Analytics/AnalyticsChart.vue'
@@ -83,5 +98,7 @@ const organizations = useCallsData('get_organizations', () => ({
   filters: { ...props.filters, status: status.value !== 'all' ? status.value : undefined },
 }))
 const rows = computed(() => organizations.data?.rows || [])
+// totals of the "Calls vs Distinct Organizations" report, with the same filters
+const distinctTotals = computed(() => organizations.data?.distinct?.totals || [])
 const coverage = computed(() => [...rows.value].sort((a, b) => b.coverage - a.coverage))
 </script>
