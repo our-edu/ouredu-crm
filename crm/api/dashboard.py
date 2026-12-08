@@ -837,6 +837,7 @@ def get_funnel_conversion(from_date: str | None = None, to_date: str | None = No
 			{
 				"name": "count",
 				"type": "bar",
+				"showDataLabels": True,
 				"echartOptions": {
 					"colorBy": "data",
 				},
@@ -889,7 +890,7 @@ def get_deals_by_stage_axis(
 		},
 		"yAxis": {"title": _("Count")},
 		"series": [
-			{"name": "count", "type": "bar"},
+			{"name": "count", "type": "bar", "showDataLabels": True},
 		],
 	}
 
@@ -983,7 +984,7 @@ def get_lost_deal_reasons(from_date: str | None = None, to_date: str | None = No
 			"title": _("Count"),
 		},
 		"series": [
-			{"name": "count", "type": "bar"},
+			{"name": "count", "type": "bar", "showDataLabels": True},
 		],
 	}
 
@@ -1116,7 +1117,7 @@ def get_deals_by_territory(from_date: str | None = None, to_date: str | None = N
 			"title": _("Deal value") + f" ({get_base_currency_symbol()})",
 		},
 		"series": [
-			{"name": "deals", "type": "bar"},
+			{"name": "deals", "type": "bar", "showDataLabels": True},
 			{"name": "value", "type": "line", "showDataPoints": True, "axis": "y2"},
 		],
 	}
@@ -1179,7 +1180,7 @@ def get_deals_by_salesperson(
 			"title": _("Deal value") + f" ({get_base_currency_symbol()})",
 		},
 		"series": [
-			{"name": "deals", "type": "bar"},
+			{"name": "deals", "type": "bar", "showDataLabels": True},
 			{"name": "value", "type": "line", "showDataPoints": True, "axis": "y2"},
 		],
 	}

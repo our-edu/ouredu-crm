@@ -41,7 +41,7 @@
             { key: 'leads', label: __('Leads'), format: 'number', align: 'right', heat: true },
           ]"
           :rows="health.data.forms_without_template"
-          :drill="(row, col) => col.key === 'form_name' && (() => router.push({ name: 'Marketing Form', params: { formId: row.name } }))"
+          :drill="(row, col) => col.key === 'form_name' && (() => openRoute({ name: 'Marketing Form', params: { formId: row.name } }, router))"
         />
       </ChartCard>
       <ChartCard :title="__('Sync Status')" :subtitle="__('Meta sync and real-time webhook')">
@@ -95,7 +95,7 @@
             { key: 'synced', label: __('Forms Synced') },
           ]"
           :rows="health.data.sync.pages.map((p) => ({ ...p, webhook: p.leadgen_webhook_subscribed ? __('Subscribed') : __('Not subscribed'), synced: when(p.last_forms_synced_at) }))"
-          :drill="(row, col) => col.key === 'page_name' && (() => router.push({ name: 'Marketing Page', params: { pageId: row.name } }))"
+          :drill="(row, col) => col.key === 'page_name' && (() => openRoute({ name: 'Marketing Page', params: { pageId: row.name } }, router))"
         />
       </ChartCard>
     </div>
@@ -106,7 +106,7 @@
 // that make the other tabs less accurate, and the state of the Meta sync.
 import ChartCard from '@/components/Analytics/ChartCard.vue'
 import DataTable from '@/components/Analytics/DataTable.vue'
-import { fmtNumber, fmtPercent, openDrill, useAnalytics } from '@/components/Analytics/analytics'
+import { fmtNumber, fmtPercent, openDrill, openRoute, useAnalytics } from '@/components/Analytics/analytics'
 import { timeAgo } from '@/utils'
 import { Badge } from 'frappe-ui'
 import { useRouter } from 'vue-router'

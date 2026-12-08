@@ -3,7 +3,8 @@
     <SummaryCards :items="agents.data?.summary" />
     <ChartCard
       :title="__('Calls per Agent by Status')"
-      :subtitle="__('From the Agent Calls report · click a bar to open the calls')"
+      :report="agents.data?.report"
+      :subtitle="__('Click a bar to open the report')"
       :loading="agents.loading && !agents.data"
       :empty="!rows.length"
     >
@@ -67,10 +68,9 @@ const chart = computed(() =>
 const statusValue = (s) =>
   ({ completed: 'Completed', no_answer: 'No Answer', busy: 'Busy', failed: 'Failed', in_progress: 'In Progress', initiated: 'Initiated', ringing: 'Ringing', queued: 'Queued', canceled: 'Canceled', wrong_number: 'Wrong Number' })[s.key] || s.label
 
-function onSelect({ dataIndex, seriesIndex }) {
-  const row = rows.value[dataIndex]
-  const status = statuses.value[seriesIndex]
-  if (row) openDrill((status && row.status_drills[status.key]) || row.drill, router)
+function onSelect({ dataIndex }) {
+  // the report has no status filter: the bar's agent
+  openDrill(rows.value[dataIndex]?.report_drill, router)
 }
 
 const columns = computed(() => [

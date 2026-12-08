@@ -10,7 +10,7 @@
       openable
       :title="__('Lead Forms')"
       :subtitle="__('Click a form to open it')"
-      @open="(row) => router.push({ name: 'Marketing Form', params: { formId: row.key } })"
+      @open="(row) => openRoute({ name: 'Marketing Form', params: { formId: row.key } }, router)"
     />
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <BreakdownCard
@@ -49,6 +49,7 @@
 import AnswersCard from './AnswersCard.vue'
 import BreakdownCard from '@/components/Analytics/BreakdownCard.vue'
 import MetricTableCard from '@/components/Analytics/MetricTableCard.vue'
+import { openRoute } from '@/components/Analytics/analytics'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 

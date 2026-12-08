@@ -4,22 +4,23 @@
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <ChartCard
         :title="__('Call Duration per Agent')"
-        :subtitle="__('Answered calls by duration · from the Call Talk Time report')"
+        :subtitle="__('Answered calls by duration')"
+        :report="talk.data?.report"
         :loading="talk.loading && !talk.data"
         :empty="!rows.length"
       >
         <CallsChart
           :options="barOptions({ categories: rows.map((r) => r.agent), series: buckets.map((b, i) => ({ name: b.label, values: rows.map((r) => r[b.key] || 0), color: ['#F6A609', '#86B6EF', '#318AD8', '#1C4E80'][i] })), horizontal: true, stacked: true, format: fmtNumber })"
           :height="Math.max(260, rows.length * 28 + 90)"
-          @select="(e) => openDrill(rows[e.dataIndex]?.drill, router)"
+          @select="(e) => openDrill(rows[e.dataIndex]?.report_drill, router)"
         />
       </ChartCard>
       <ChartCard
-        :loading="talk.loading && !talk.data" :title="__('Average Talk Time')" :subtitle="__('Per answered call')" :empty="!rows.length">
+        :loading="talk.loading && !talk.data" :title="__('Average Talk Time')" :subtitle="__('Per answered call')" :report="talk.data?.report" :empty="!rows.length">
         <CallsChart
           :options="barOptions({ categories: byAverage.map((r) => r.agent), series: [{ name: __('Avg. Talk Time'), values: byAverage.map((r) => r.avg_talk_time), color: '#48BB74' }], horizontal: true, format: fmtDuration })"
           :height="Math.max(260, rows.length * 28 + 60)"
-          @select="(e) => openDrill(byAverage[e.dataIndex]?.drill, router)"
+          @select="(e) => openDrill(byAverage[e.dataIndex]?.report_drill, router)"
         />
       </ChartCard>
     </div>
