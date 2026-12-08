@@ -120,6 +120,9 @@ class ReportChart:
 		}
 		if y_axis.color:
 			series["color"] = y_axis.color
+		# The values on the bars, as in their tooltips.
+		if series["type"] == "bar":
+			series["showDataLabels"] = True
 		# Percentages on the count axis would be flattened, so they get their own axis.
 		if columns.get(y_axis.y_field, {}).get("fieldtype") == "Percent":
 			series["axis"] = "y2"

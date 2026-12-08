@@ -30,16 +30,32 @@
       v-else-if="item.type == 'donut_chart'"
       class="h-full w-full rounded-md bg-surface-white shadow overflow-hidden"
     >
-      <DonutChart v-if="item.data" :config="item.data" />
+      <DonutChart v-if="item.data" :config="donutConfig" />
     </div>
   </div>
 </template>
 <script setup>
 import { AxisChart, DonutChart, NumberChart, Tooltip } from 'frappe-ui'
 
-defineProps({
+import { computed } from 'vue'
+
+const props = defineProps({
   index: { type: Number, required: true },
   item: { type: Object, required: true },
   editing: { type: Boolean, default: false },
+})
+
+// frappe-ui's donut legend shows "name (percent)": the part's value goes in its name.
+const donutConfig = computed(() => {
+  const config = props.item.data
+  if (!config?.data) return config
+  const { categoryColumn: name, valueColumn: value } = config
+  return {
+    ...config,
+    data: config.data.map((row) => ({
+      ...row,
+      [name]: `${row[name] ?? __('Not Set')}  ${Number(row[value] || 0).toLocaleString()}`,
+    })),
+  }
 })
 </script>

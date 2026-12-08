@@ -14,6 +14,14 @@ function legend(series) {
     : { show: false }
 }
 
+// The value of each bar, as in its tooltip. Zero is left out; a label that does
+// not fit (a thin stacked part) is hidden.
+const valueLabel = (format) => ({
+  show: true,
+  fontSize: 10,
+  formatter: (p) => (p.value ? format(p.value) : ''),
+})
+
 // series: [{name, values, color?}]; horizontal = bars along the x axis
 export function barOptions({ categories, series, horizontal = false, stacked = false, format = (v) => v }) {
   const categoryAxis = {
@@ -33,7 +41,8 @@ export function barOptions({ categories, series, horizontal = false, stacked = f
     color: PALETTE,
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: format },
     legend: legend(series),
-    grid: { left: 8, right: 16, top: 16, bottom: series.length > 1 ? 32 : 8, containLabel: true },
+    // room for the value labels past the end of the bars
+    grid: { left: 8, right: horizontal ? 48 : 16, top: 24, bottom: series.length > 1 ? 32 : 8, containLabel: true },
     xAxis: horizontal ? valueAxis : categoryAxis,
     yAxis: horizontal ? categoryAxis : valueAxis,
     series: series.map((s) => ({
@@ -43,6 +52,10 @@ export function barOptions({ categories, series, horizontal = false, stacked = f
       data: s.values,
       barMaxWidth: 26,
       itemStyle: s.color ? { color: s.color } : undefined,
+      label: stacked
+        ? { ...valueLabel(format), position: 'inside', color: '#FFFFFF' }
+        : { ...valueLabel(format), position: horizontal ? 'right' : 'top', color: TEXT },
+      labelLayout: { hideOverlap: true },
       emphasis: { focus: 'series' },
     })),
   }
@@ -73,7 +86,18 @@ export function donutOptions({ items, format = (v) => v }) {
   return {
     color: PALETTE,
     tooltip: { trigger: 'item', formatter: (p) => `${p.name}: ${format(p.value)} (${p.percent}%)` },
-    legend: { orient: 'vertical', right: 0, top: 'middle', type: 'scroll', icon: 'circle', itemWidth: 8, itemHeight: 8, textStyle: { color: TEXT, fontSize: 11 } },
+    // each part's value next to its name, as in its tooltip
+    legend: {
+      orient: 'vertical',
+      right: 0,
+      top: 'middle',
+      type: 'scroll',
+      icon: 'circle',
+      itemWidth: 8,
+      itemHeight: 8,
+      formatter: (name) => `${name}  {value|${format(items.find((i) => i.name === name)?.value ?? 0)}}`,
+      textStyle: { color: TEXT, fontSize: 11, rich: { value: { color: '#383838', fontSize: 11, fontWeight: 600 } } },
+    },
     series: [
       {
         type: 'pie',
