@@ -82,6 +82,16 @@
           <LucideCalendar class="size-4 text-ink-gray-5 mr-2" />
         </template>
       </DateRangePicker>
+      <!-- quick periods (Calls Performance dashboard) -->
+      <div v-if="dashboardKey === 'calls_performance'" class="flex items-center gap-1">
+        <Button
+          v-for="period in quickPeriods"
+          :key="period.unit"
+          :label="period.label"
+          :variant="preset === period.label ? 'subtle' : 'ghost'"
+          @click="setQuickPeriod(period)"
+        />
+      </div>
       <Link
         v-if="(isAdmin() || isManager()) && !hasReportCharts && !dashboardComponent"
         class="form-control w-48"
@@ -155,7 +165,7 @@ import Link from '@/components/Controls/Link.vue'
 import { usersStore } from '@/stores/users'
 import { dashboardComponents } from '@/components/Dashboard/dashboardComponents'
 import { copy } from '@/utils'
-import { getLastXDays, formatter, formatRange } from '@/utils/dashboard'
+import { getLastXDays, getCurrentPeriod, formatter, formatRange } from '@/utils/dashboard'
 import {
   usePageMeta,
   createResource,
@@ -190,10 +200,12 @@ const dashboardControls = computed(() => ({
 }))
 
 // the component of the current dashboard when it is a "component dashboard"
-const dashboardComponent = computed(() => {
-  const key = dashboards.data?.find((d) => d.name === props.dashboardName)?.component
-  return key ? dashboardComponents[key] || null : null
-})
+const dashboardKey = computed(
+  () => dashboards.data?.find((d) => d.name === props.dashboardName)?.component,
+)
+const dashboardComponent = computed(() =>
+  dashboardKey.value ? dashboardComponents[dashboardKey.value] || null : null,
+)
 const componentRef = ref(null)
 
 function refresh() {
@@ -232,6 +244,20 @@ function updateFilter(key: string, value: unknown, callback?: () => void) {
 // layout dashboards only: component dashboards load their own data
 function reloadItems() {
   if (!dashboardComponent.value) dashboardItems.reload()
+}
+
+// one click periods beside the range dropdown; the week is Saturday to Friday
+const quickPeriods = [
+  { unit: 'day', label: __('Today') },
+  { unit: 'week', label: __('This Week') },
+  { unit: 'month', label: __('This Month') },
+]
+
+function setQuickPeriod({ unit, label }) {
+  showDatePicker.value = false
+  preset.value = label
+  filters.period = getCurrentPeriod(unit)
+  reloadItems()
 }
 
 const options = computed(() => [
