@@ -1,6 +1,6 @@
 <template>
   <!-- frappe-ui's ECharts has two root nodes: size it through a wrapper -->
-  <div class="w-full" :style="{ height: `${height}px` }">
+  <div ref="wrapper" class="w-full" :style="{ height: `${height}px` }">
     <ECharts
       :key="renderKey"
       :options="options"
@@ -15,6 +15,7 @@
 // bar / point / slice / cell.
 import { ECharts } from 'frappe-ui'
 import { ref, watch } from 'vue'
+import { registerWithCard } from './cardExport'
 
 const props = defineProps({
   options: { type: Object, required: true },
@@ -22,6 +23,13 @@ const props = defineProps({
   clickable: { type: Boolean, default: true },
 })
 const emit = defineEmits(['select'])
+
+// for the card's "Download as image / Excel" (the chart is the wrapper's first node)
+const wrapper = ref(null)
+registerWithCard('chart', {
+  element: () => wrapper.value?.firstElementChild,
+  options: () => props.options,
+})
 
 // re-create the chart when the kind of chart changes (bar -> donut ...)
 const renderKey = ref(0)

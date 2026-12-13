@@ -34,7 +34,15 @@
         :label="__('Clear')"
         @click="clearFilters"
       />
+      <Button
+        v-if="isManager()"
+        class="ml-auto"
+        icon-left="file-text"
+        :label="__('Summary Report')"
+        @click="showSummary = true"
+      />
     </div>
+    <SummaryReportDialog v-if="isManager()" v-model="showSummary" :fromDate="fromDate" :toDate="toDate" />
 
     <!-- tabs -->
     <div class="flex flex-wrap gap-1 border-b">
@@ -68,6 +76,8 @@ import OrganizationsTab from './OrganizationsTab.vue'
 import MeetingsTab from './MeetingsTab.vue'
 import TalkTimeTab from './TalkTimeTab.vue'
 import DetailsTab from './DetailsTab.vue'
+import SummaryReportDialog from './SummaryReportDialog.vue'
+import { usersStore } from '@/stores/users'
 import { FormControl, Switch, createResource } from 'frappe-ui'
 import { useStorage } from '@vueuse/core'
 import { computed, provide, reactive, ref } from 'vue'
@@ -100,6 +110,9 @@ const options = createResource({
 const ALL = 'all'
 const filters = reactive({ agent: ALL, type: 'Both', status: ALL, organization: '' })
 const compare = ref(false)
+// summary reports: Sales Managers and System Managers
+const { isManager } = usersStore()
+const showSummary = ref(false)
 const reloadKey = ref(0)
 
 const apiFilters = computed(() => ({
