@@ -51,6 +51,7 @@
 // a drill-down ({doctype, filters}: opens that list) or a function (called),
 // `heat: true` columns are shaded by their value and `wrap: true` ones wrap long text.
 import { FORMATS, openDrill } from './analytics'
+import { registerWithCard } from './cardExport'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -62,6 +63,9 @@ const props = defineProps({
   drill: { type: Function, default: () => null },
 })
 const router = useRouter()
+
+// for the card's "Download as Excel"
+registerWithCard('table', () => ({ columns: props.columns, rows: props.rows, totals: props.totals }))
 
 const maxima = computed(() => {
   const out = {}
