@@ -9,10 +9,15 @@ from crm.fcrm.doctype.crm_notification.crm_notification import notify_user
 from crm.integrations.api import get_contact_lead_or_deal_from_number
 
 ALLOWED_WHATSAPP_ROLES = ["System Manager", "Sales Manager", "Sales User"]
+# may use WhatsApp without a sales role (e.g. the marketing team on WA Leads)
+WHATSAPP_MANAGER_ROLE = "WhatsApp Manager"
 
 
 def validate_access(reference_doctype=None, reference_name=None, permtype="read"):
-	if not any(role in ALLOWED_WHATSAPP_ROLES for role in frappe.get_roles()):
+	"""WhatsApp features are for sales users and WhatsApp Managers. What they may do
+	with the reference document is up to its permissions."""
+	allowed_roles = [*ALLOWED_WHATSAPP_ROLES, WHATSAPP_MANAGER_ROLE]
+	if not any(role in allowed_roles for role in frappe.get_roles()):
 		frappe.throw(_("Only sales users can access WhatsApp features."), frappe.PermissionError)
 
 	if reference_doctype and reference_name:

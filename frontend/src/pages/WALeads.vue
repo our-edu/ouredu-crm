@@ -117,7 +117,7 @@
                 <Button :label="__('Linked Records')" iconLeft="link" />
               </Dropdown>
               <Dropdown
-                v-if="convertToOptions.length > 1"
+                v-if="!readOnly && convertToOptions.length > 1"
                 :options="convertToOptions"
                 placement="right"
               >
@@ -127,7 +127,7 @@
                 />
               </Dropdown>
               <Button
-                v-else-if="convertToOptions.length === 1"
+                v-else-if="!readOnly && convertToOptions.length === 1"
                 :label="`${__('Convert to')} ${convertToOptions[0].label}`"
                 @click="convertToOptions[0].onClick"
               />
@@ -183,6 +183,7 @@ import WhatsAppArea from '@/components/Activities/WhatsAppArea.vue'
 import WhatsAppBox from '@/components/Activities/WhatsAppBox.vue'
 import OrganizationModal from '@/components/Modals/OrganizationModal.vue'
 import { whatsappEnabled } from '@/composables/whatsapp'
+import { isMarketingOnly } from '@/components/Marketing/marketing'
 import { globalStore } from '@/stores/global'
 import { formatDate } from '@/utils'
 import {
@@ -206,6 +207,10 @@ const props = defineProps({
 
 const { $socket } = globalStore()
 const router = useRouter()
+
+// the marketing team may reply, but not convert a conversation to a lead /
+// organization (they can't create them: the server enforces it too)
+const readOnly = isMarketingOnly()
 
 const search = ref('')
 const selectedProfile = ref(props.profile || null)

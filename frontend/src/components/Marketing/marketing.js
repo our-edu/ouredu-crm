@@ -40,12 +40,13 @@ export const marketing = {
   },
 }
 
-// Sales workflow pages a marketing-only user may open (read-only)
-export const MARKETING_SALES_ROUTES = ['Leads', 'Lead', 'Deals', 'Deal']
+// Sales workflow pages a marketing-only user may open (read-only). WA Leads
+// still needs the WhatsApp Manager role, like for everyone else.
+export const MARKETING_SALES_ROUTES = ['Leads', 'Lead', 'Deals', 'Deal', 'WA Leads']
 const FULL_ACCESS_ROLES = ['Sales Manager', 'System Manager']
 
-// A marketing team member without a sales / admin role: sees only Leads and Deals
-// of the sales workflow, read-only (enforced on the server too: fcrm_meta_integration
+// A marketing team member without a sales / admin role: sees only Leads, Deals and
+// WA Leads of the sales workflow, read-only (enforced on the server too: fcrm_meta_integration
 // marketing_access.py).
 export function isMarketingOnly() {
   const { hasRole } = usersStore()
