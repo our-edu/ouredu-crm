@@ -22,8 +22,9 @@
     <div v-else class="flex flex-1 overflow-hidden">
       <!-- Conversation list (one per WhatsApp Profile) -->
       <div class="flex w-[320px] shrink-0 flex-col border-r overflow-hidden">
-        <div class="p-3">
+        <div class="flex items-center gap-2 p-3">
           <TextInput
+            class="flex-1"
             v-model="search"
             type="text"
             :placeholder="__('Search conversations...')"
@@ -33,6 +34,11 @@
               <FeatherIcon name="search" class="h-4 w-4 text-ink-gray-6" />
             </template>
           </TextInput>
+          <Button
+            :label="__('Unread')"
+            :variant="unreadOnly ? 'solid' : 'subtle'"
+            @click="unreadOnly = !unreadOnly"
+          />
         </div>
         <div class="flex-1 overflow-y-auto">
           <div
@@ -45,7 +51,11 @@
             v-else-if="!profiles.data?.profiles?.length"
             class="p-4 text-center text-sm text-ink-gray-5"
           >
-            {{ __('No WhatsApp conversations yet') }}
+            {{
+              unreadOnly
+                ? __('No unread conversations')
+                : __('No WhatsApp conversations yet')
+            }}
           </div>
           <div
             v-for="row in profiles.data?.profiles || []"
@@ -213,6 +223,7 @@ const router = useRouter()
 const readOnly = isMarketingOnly()
 
 const search = ref('')
+const unreadOnly = ref(false)
 const selectedProfile = ref(props.profile || null)
 const selectedProfileRow = ref(null)
 const replyMessage = ref({})
@@ -234,7 +245,7 @@ const doc = computed(() => ({
 const profiles = createResource({
   url: 'ouredu_fcrm_customizations.api.whatsapp_profiles.get_whatsapp_profiles',
   cache: 'whatsapp_profiles',
-  params: { search: search.value },
+  params: { search: search.value, unread_only: unreadOnly.value },
   auto: true,
   onSuccess: (data) => {
     // deep-link support: if a profile was passed in the route but isn't
@@ -246,8 +257,8 @@ const profiles = createResource({
   },
 })
 
-watch(search, (value) => {
-  profiles.update({ params: { search: value } })
+watch([search, unreadOnly], ([value, unread]) => {
+  profiles.update({ params: { search: value, unread_only: unread } })
   profiles.reload()
 })
 
