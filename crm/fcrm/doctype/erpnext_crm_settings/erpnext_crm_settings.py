@@ -47,6 +47,8 @@ class ERPNextCRMSettings(Document):
 		is_erpnext_in_different_site: DF.Check
 	# end: auto-generated types
 
+	# main's CRM Product <-> Item sync is left out: ouredu_fcrm_customizations
+	# (sales_flow) syncs CRM products to ERPNext items one way.
 	def validate(self):
 		if self.enabled:
 			self.validate_if_erpnext_installed()
@@ -73,11 +75,7 @@ class ERPNextCRMSettings(Document):
 
 	def create_custom_fields(self):
 		if not self.is_erpnext_in_different_site:
-			try:
-				from erpnext.crm.frappe_crm_api import create_custom_fields_for_frappe_crm
-
-				create_custom_fields_for_frappe_crm()
-			except ImportError:
+			if not _is_erpnext_installed():
 				frappe.throw(_("ERPNext is not installed in the current site"))
 		else:
 			self.create_custom_fields_in_remote_site()
@@ -93,8 +91,28 @@ class ERPNextCRMSettings(Document):
 					"label": "Customer in ERPNext",
 					"insert_after": "lead_name",
 				}
-			]
+			],
 		}
+		if frappe.db.exists("DocType", "Quotation"):
+			custom_fields["Quotation"] = [
+				{
+					"fieldname": "crm_deal",
+					"fieldtype": "Data",
+					"label": "Frappe CRM Deal",
+					"read_only": 1,
+					"insert_after": "party_name",
+				}
+			]
+		if frappe.db.exists("DocType", "Customer"):
+			custom_fields["Customer"] = [
+				{
+					"fieldname": "crm_deal",
+					"fieldtype": "Data",
+					"label": "Frappe CRM Deal",
+					"read_only": 1,
+					"insert_after": "prospect_name",
+				}
+			]
 		_create_custom_fields(custom_fields, ignore_validate=True)
 
 	def create_custom_fields_in_remote_site(self):
@@ -102,9 +120,18 @@ class ERPNextCRMSettings(Document):
 		try:
 			client.post_api("erpnext.crm.frappe_crm_api.create_custom_fields_for_frappe_crm")
 		except Exception:
-			_log_and_throw(
-				"Error while creating custom field in ERPNext, check error log for more details",
-				f"Error while creating custom field in the remote erpnext site: {self.erpnext_site_url}",
+			frappe.log_error(
+				frappe.get_traceback(),
+				f"Could not create custom fields on remote ERPNext site: {self.erpnext_site_url}",
+			)
+			frappe.msgprint(
+				_(
+					"Could not create the Frappe CRM custom fields on {0} automatically. "
+					"If it is running the latest ERPNext, enable <b>Frappe CRM Data Synchronization</b> "
+					"in its CRM Settings, Otherwise check the Error Log."
+				).format(self.erpnext_site_url),
+				title=_("ERPNext custom fields not created"),
+				indicator="orange",
 			)
 
 	def create_crm_form_script(self):
@@ -154,14 +181,19 @@ def get_erpnext_site_client(erpnext_crm_settings):
 	return FrappeClient(site_url, api_key=api_key, api_secret=api_secret)
 
 
+def get_local_customer(crm_deal: str):
+	customer = frappe.db.exists("Customer", {"crm_deal": crm_deal})
+	if not customer:
+		customer = frappe.db.get_value("CRM Deal", crm_deal, "erpnext_customer")
+	return customer
+
+
 @frappe.whitelist()
 def get_customer_link(crm_deal: str):
 	erpnext_crm_settings = _get_enabled_settings()
 
 	if not erpnext_crm_settings.is_erpnext_in_different_site:
-		customer = frappe.db.exists("Customer", {"crm_deal": crm_deal})
-		if not customer:
-			customer = frappe.db.get_value("CRM Deal", crm_deal, "erpnext_customer")
+		customer = get_local_customer(crm_deal)
 		return get_url_to_form("Customer", customer) if customer else ""
 
 	client = get_erpnext_site_client(erpnext_crm_settings)
@@ -191,11 +223,12 @@ def get_quotation_url(crm_deal: str, organization: str | None = None):
 	address_name = address.get("name") if address else None
 
 	if not erpnext_crm_settings.is_erpnext_in_different_site:
+		customer = get_local_customer(crm_deal)
 		base_url = f"{get_url_to_list('Quotation')}/new"
 		params = {
-			"quotation_to": "CRM Deal",
+			"quotation_to": "Customer" if customer else "CRM Deal",
 			"crm_deal": crm_deal,
-			"party_name": crm_deal,
+			"party_name": customer or crm_deal,
 			"company": erpnext_crm_settings.erpnext_company,
 			"contact_person": contact,
 			"customer_address": address_name,
@@ -305,6 +338,57 @@ def create_customer_in_erpnext(doc, method):
 	):
 		return
 
+	create_customer_from_deal(doc, erpnext_crm_settings)
+
+
+def create_customer_on_sales_order(doc, method):
+	if doc.customer:
+		return
+
+	crm_deal = get_deal_from_sales_order(doc)
+	customer = check_customer_for_deal(crm_deal) if crm_deal else None
+	if customer:
+		doc.customer = customer
+
+
+def check_customer_for_deal(crm_deal: str):
+	"""Return the ERPNext Customer for the deal and create it if it doesn't exist"""
+	erpnext_crm_settings = frappe.get_single("ERPNext CRM Settings")
+	if not erpnext_crm_settings.enabled or erpnext_crm_settings.is_erpnext_in_different_site:
+		return None
+	if not crm_deal or not frappe.db.exists("CRM Deal", crm_deal):
+		return None
+
+	customer = get_local_customer(crm_deal)
+	if not customer:
+		customer = create_customer_from_deal(
+			frappe.get_cached_doc("CRM Deal", crm_deal), erpnext_crm_settings
+		)
+	return customer
+
+
+@frappe.whitelist()
+def check_customer_for_quotation(quotation: str):
+	"""Create/fetch the Customer for the CRM Deal behind a quotation. Called when a
+	Sales Order form is opened from a CRM Deal quotation that has no customer yet.
+	"""
+	crm_deal = frappe.db.get_value("Quotation", quotation, "crm_deal")
+	if not crm_deal:
+		return None
+	return check_customer_for_deal(crm_deal)
+
+
+def get_deal_from_sales_order(doc):
+	for item in doc.items:
+		quotation = item.get("prevdoc_docname")
+		if quotation:
+			crm_deal = frappe.db.get_value("Quotation", quotation, "crm_deal")
+			if crm_deal:
+				return crm_deal
+	return None
+
+
+def create_customer_from_deal(doc, erpnext_crm_settings):
 	contacts = get_contacts(doc)
 	address = get_organization_address(doc.organization)
 
@@ -360,7 +444,7 @@ def create_customer_in_erpnext(doc, method):
 				"Error while creating customer in ERPNext, check error log for more details",
 				f"Error while creating customer in ERPNext for CRM Deal: {doc.name}",
 			)
-	except frappe.ValidationError:
+	except (frappe.ValidationError, frappe.PermissionError):
 		raise
 	except Exception:
 		_log_and_throw("Error while creating customer in ERPNext, check error log for more details")
@@ -368,6 +452,8 @@ def create_customer_in_erpnext(doc, method):
 	if customer_name:
 		frappe.db.set_value("CRM Deal", doc.name, "erpnext_customer", customer_name)
 		frappe.publish_realtime("crm_customer_created")
+
+	return customer_name
 
 
 @frappe.whitelist()
