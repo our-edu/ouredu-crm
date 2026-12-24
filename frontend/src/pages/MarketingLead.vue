@@ -10,7 +10,7 @@
     ]"
   >
     <template #title-suffix>
-      <LeadTypeBadge class="ml-2" size="lg" :type="lead.doc.lead_type" />
+      <LeadTypeBadge class="ml-2" solid :type="lead.doc.lead_type" />
     </template>
     <template #actions>
       <Button
