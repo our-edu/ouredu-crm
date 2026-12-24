@@ -29,6 +29,10 @@
             variant="subtle"
             :label="item ? __('MQL') : __('Not MQL')"
           />
+          <LeadTypeBadge
+            v-else-if="column.key === 'lead_type'"
+            :type="item"
+          />
           <FormControl
             v-else-if="column.type === 'Check'"
             type="checkbox"
@@ -45,6 +49,7 @@
 <script setup>
 // Documents linked to the current one (e.g. a page's forms, a form's leads),
 // each row opening its own Marketing page.
+import LeadTypeBadge from '@/components/Marketing/LeadTypeBadge.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
 // the CRM's ListRows passes { column, item, row } to the slot (frappe-ui's doesn't)
 import ListRows from '@/components/ListViews/ListRows.vue'

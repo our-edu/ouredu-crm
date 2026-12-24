@@ -71,6 +71,19 @@ export function canUseMarketing() {
   return isAdmin() || MARKETING_ROLES.some((role) => hasRole(role))
 }
 
+// The sales team contacts the marketing leads: it opens only these pages of the
+// Marketing Workflow.
+const SALES_MARKETING_ROUTES = ['Marketing Leads', 'Marketing Lead']
+
+// May the user open this page of the Marketing Workflow?
+export function canOpenMarketingRoute(routeName) {
+  const { hasRole } = usersStore()
+  return (
+    canUseMarketing() ||
+    (hasRole('Sales User') && SALES_MARKETING_ROUTES.includes(routeName))
+  )
+}
+
 export function marketingApi(method, args = {}) {
   return call(`${API}.${method}`, args)
 }

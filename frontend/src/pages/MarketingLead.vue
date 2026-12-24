@@ -6,11 +6,15 @@
     :tabs="[
       { name: 'Answers', label: __('Answers'), icon: 'message-square' },
       { name: 'Evaluation', label: __('Evaluation'), icon: 'check-square' },
+      { name: 'Reach Note', label: __('Reach Note'), icon: 'phone-call' },
     ]"
   >
+    <template #title-suffix>
+      <LeadTypeBadge class="ml-2" size="lg" :type="lead.doc.lead_type" />
+    </template>
     <template #actions>
       <Button
-        v-if="lead.doc.evaluation_template"
+        v-if="lead.doc.evaluation_template && canUseMarketing()"
         :label="__('Evaluation Template')"
         @click="
           router.push({
@@ -79,6 +83,12 @@
           :description="__('This lead has not been evaluated: its form has no evaluation template.')"
         />
       </div>
+      <ReachNote
+        v-else-if="tab === 'Reach Note'"
+        :doc="lead.doc"
+        :editable="Boolean(summary.data?.can_edit_reach_note)"
+        @saved="lead.reload()"
+      />
     </template>
     <template #side>
       <div v-if="lead.doc.submission">
@@ -94,14 +104,24 @@
         :label="__('Score')"
         :value="`${num(lead.doc.score)} (${num(lead.doc.percentage)}%)`"
       />
+      <SideField :label="__('Type')" :value="lead.doc.lead_type || '-'" />
+      <SideField
+        :label="__('Sales Agent')"
+        :value="summary.data?.sales_agent_name || lead.doc.sales_agent || '-'"
+      />
+      <SideField
+        :label="__('First Reached On')"
+        :value="lead.doc.first_reached_on && formatDate(lead.doc.first_reached_on)"
+      />
       <SideField :label="__('Form')">
         <router-link
-          v-if="lead.doc.lead_form"
+          v-if="lead.doc.lead_form && canUseMarketing()"
           :to="{ name: 'Marketing Form', params: { formId: lead.doc.lead_form } }"
           class="underline"
         >
           {{ summary.data?.form_name || lead.doc.lead_form }}
         </router-link>
+        <span v-else>{{ summary.data?.form_name || lead.doc.lead_form || '-' }}</span>
       </SideField>
       <SideField :label="__('Client Country')" :value="lead.doc.client_country">
         <div>{{ lead.doc.client_country || '-' }}</div>
@@ -123,8 +143,11 @@
 // Marketing Workflow → Lead (a Meta lead): its answers, evaluation and links to its
 // form and evaluation template.
 import MarketingDetailShell from '@/components/Marketing/MarketingDetailShell.vue'
+import LeadTypeBadge from '@/components/Marketing/LeadTypeBadge.vue'
+import ReachNote from '@/components/Marketing/ReachNote.vue'
 import SideField from '@/components/Marketing/SideField.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
+import { canUseMarketing } from '@/components/Marketing/marketing'
 import { useDocument } from '@/data/document'
 import { formatDate } from '@/utils'
 import { Badge, createResource } from 'frappe-ui'

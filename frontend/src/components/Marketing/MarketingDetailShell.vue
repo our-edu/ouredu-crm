@@ -2,6 +2,7 @@
   <LayoutHeader v-if="document.doc">
     <template #left-header>
       <Breadcrumbs :items="breadcrumbs" />
+      <slot name="title-suffix" />
     </template>
     <template #right-header>
       <slot name="actions" />
@@ -44,7 +45,7 @@ import LayoutHeader from '@/components/LayoutHeader.vue'
 import Resizer from '@/components/Resizer.vue'
 import DataFields from '@/components/Activities/DataFields.vue'
 import ErrorPage from '@/components/ErrorPage.vue'
-import { marketing } from '@/components/Marketing/marketing'
+import { canUseMarketing, marketing } from '@/components/Marketing/marketing'
 import { useActiveTabManager } from '@/composables/useActiveTabManager'
 import { getSettings } from '@/stores/settings'
 import { Breadcrumbs, Tabs, usePageMeta } from 'frappe-ui'
@@ -55,7 +56,8 @@ const props = defineProps({
   docname: { type: String, required: true },
   // createDocumentResource of the page (from useDocument)
   document: { type: Object, required: true },
-  // [{ name, label, icon?, count? }]; a "Details" tab is added last
+  // [{ name, label, icon?, count? }]; a "Details" tab is added last for the
+  // marketing team
   tabs: { type: Array, default: () => [] },
 })
 
@@ -64,7 +66,10 @@ const { brand } = getSettings()
 
 const tabs = computed(() => [
   ...props.tabs,
-  { name: 'Details', label: __('Details'), icon: 'list' },
+  // editable fields: only for those who can change the document (not the sales team)
+  ...(canUseMarketing()
+    ? [{ name: 'Details', label: __('Details'), icon: 'list' }]
+    : []),
 ])
 const { tabIndex } = useActiveTabManager(tabs, `lastMarketing${props.entity}Tab`)
 

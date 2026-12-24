@@ -99,6 +99,10 @@
                 })
             "
           />
+          <LeadTypeBadge
+            v-else-if="column.key === 'lead_type'"
+            :type="item"
+          />
           <Badge
             v-else-if="column.key === 'is_mql'"
             :theme="item ? 'green' : 'gray'"
@@ -154,6 +158,7 @@
   />
 </template>
 <script setup>
+import LeadTypeBadge from '@/components/Marketing/LeadTypeBadge.vue'
 import HeartIcon from '@/components/Icons/HeartIcon.vue'
 import RatingInput from '@/components/Controls/RatingInput.vue'
 import ListBulkActions from '@/components/ListBulkActions.vue'

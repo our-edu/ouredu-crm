@@ -8,6 +8,9 @@
       { name: 'Questions', label: __('Questions'), icon: 'help-circle', count: summary.data?.questions?.length },
     ]"
   >
+    <template #title-suffix>
+      <LeadTypeBadge class="ml-2" size="lg" :type="form.doc.lead_type" />
+    </template>
     <template #actions>
       <Button
         v-if="form.doc.evaluation_template"
@@ -41,7 +44,9 @@
         :filters="{ lead_form: formId }"
         :columns="[
           { label: __('Lead ID'), key: 'lead_id' },
+          { label: __('Type'), key: 'lead_type' },
           { label: __('Client Country'), key: 'client_country' },
+          { label: __('Sales Agent'), key: 'sales_agent' },
           { label: __('Score'), key: 'percentage', type: 'Percent' },
           { label: __('Is MQL'), key: 'is_mql' },
           { label: __('Created (Meta)'), key: 'created_time', type: 'Datetime' },
@@ -74,6 +79,18 @@
       </div>
     </template>
     <template #side>
+      <SideField :label="__('Lead Type')">
+        <FormControl
+          type="select"
+          :modelValue="form.doc.lead_type || ''"
+          :options="leadTypeOptions"
+          :disabled="form.setValue.loading"
+          @update:modelValue="setLeadType"
+        />
+        <div v-if="!form.doc.lead_type" class="mt-1 text-sm text-ink-red-3">
+          {{ __('Set it so new leads are assigned to sales agents.') }}
+        </div>
+      </SideField>
       <SideField :label="__('Page')">
         <router-link
           v-if="form.doc.page"
@@ -106,12 +123,13 @@
 // Fetch Leads, Re-evaluate Leads, Create Template, and its evaluation template.
 import MarketingDetailShell from '@/components/Marketing/MarketingDetailShell.vue'
 import RelatedList from '@/components/Marketing/RelatedList.vue'
+import LeadTypeBadge from '@/components/Marketing/LeadTypeBadge.vue'
 import SideField from '@/components/Marketing/SideField.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
 import { marketingApi, runMarketingAction } from '@/components/Marketing/marketing'
 import { useDocument } from '@/data/document'
-import { Badge, createResource } from 'frappe-ui'
-import { ref } from 'vue'
+import { Badge, FormControl, createResource } from 'frappe-ui'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 const props = defineProps({ formId: { type: String, required: true } })
@@ -125,6 +143,22 @@ const summary = createResource({
 const router = useRouter()
 const leads = ref(null)
 const busy = ref('')
+
+// mandatory: the empty option only shows while no type is set
+const leadTypeOptions = computed(() => [
+  ...(form.doc.lead_type ? [] : [{ label: __('Not set'), value: '' }]),
+  { label: 'B2B', value: 'B2B' },
+  { label: 'B2C', value: 'B2C' },
+])
+
+function setLeadType(leadType) {
+  if (!leadType || leadType === form.doc.lead_type) return
+  // the leads take the type of their form
+  form.setValue.submit(
+    { lead_type: leadType },
+    { onSuccess: () => leads.value?.reload() },
+  )
+}
 
 function refresh() {
   form.reload()
