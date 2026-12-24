@@ -6,7 +6,6 @@
     :tabs="[
       { name: 'Answers', label: __('Answers'), icon: 'message-square' },
       { name: 'Evaluation', label: __('Evaluation'), icon: 'check-square' },
-      { name: 'Reach Note', label: __('Reach Note'), icon: 'phone-call' },
     ]"
   >
     <template #title-suffix>
@@ -38,7 +37,15 @@
             </tr>
           </tbody>
         </table>
-        <EmptyState v-else :name="__('Answers')" icon="message-square" />
+        <div v-else-if="summary.data" class="text-base text-ink-gray-5">
+          {{ __('No answers') }}
+        </div>
+        <ReachNote
+          class="mt-6"
+          :doc="lead.doc"
+          :editable="Boolean(summary.data?.can_edit_reach_note)"
+          @saved="lead.reload()"
+        />
       </div>
       <div v-else-if="tab === 'Evaluation'" class="p-5">
         <template v-if="summary.data?.results">
@@ -83,12 +90,6 @@
           :description="__('This lead has not been evaluated: its form has no evaluation template.')"
         />
       </div>
-      <ReachNote
-        v-else-if="tab === 'Reach Note'"
-        :doc="lead.doc"
-        :editable="Boolean(summary.data?.can_edit_reach_note)"
-        @saved="lead.reload()"
-      />
     </template>
     <template #side>
       <div v-if="lead.doc.submission">
