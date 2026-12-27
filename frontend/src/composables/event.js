@@ -1,7 +1,6 @@
 import { usersStore } from '@/stores/users'
 import { dayjs, createListResource } from 'frappe-ui'
-import { sameArrayContents } from '@/utils'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { allTimeSlots } from '@/components/Calendar/utils'
 
 export const showEventModal = ref(false)
@@ -74,100 +73,64 @@ export function useEvent({
     parent: 'Event',
   })
 
+  // Fetch child rows from a watcher, never from the computed below: an empty
+  // result would otherwise re-trigger the computed and refetch forever.
+  function loadChildRows(resource, parentfield) {
+    const eventNames = (eventsResource.data || []).map((e) => e.name)
+    if (!eventNames.length) return
+    resource.update({
+      filters: { parenttype: 'Event', parentfield, parent: ['in', eventNames] },
+      pageLength: 9999,
+    })
+    resource.reload()
+  }
+
+  watch(
+    [() => eventsResource.data, () => eventsResource.setValue.data],
+    () => {
+      if (participants)
+        loadChildRows(eventParticipantsResource, 'event_participants')
+      if (notifications)
+        loadChildRows(eventNotificationsResource, 'notifications')
+    },
+    { immediate: true },
+  )
+
   const events = computed(() => {
     if (!eventsResource.data) return []
-    const eventNames = eventsResource.data.map((e) => e.name)
+    const participantRows = eventParticipantsResource.data || []
+    const notificationRows = eventNotificationsResource.data || []
 
-    // participants
-    if (participants) {
-      if (
-        !eventParticipantsResource.data?.length ||
-        eventsParticipantIsUpdated(eventNames)
-      ) {
-        eventParticipantsResource.update({
-          filters: {
-            parenttype: 'Event',
-            parentfield: 'event_participants',
-            parent: ['in', eventNames],
-          },
-        })
-        if (!eventParticipantsResource.list.loading) {
-          eventParticipantsResource.reload()
-        }
-      } else {
-        eventsResource.data.forEach((event) => {
-          if (typeof event.owner !== 'object') {
-            event.owner = {
-              label: getUser(event.owner).full_name,
-              image: getUser(event.owner).user_image,
-              name: event.owner,
-            }
+    eventsResource.data.forEach((event) => {
+      if (participants) {
+        if (typeof event.owner !== 'object') {
+          event.owner = {
+            label: getUser(event.owner).full_name,
+            image: getUser(event.owner).user_image,
+            name: event.owner,
           }
-
-          event.event_participants = [
-            ...eventParticipantsResource.data.filter(
-              (participant) => participant.parent === event.name,
-            ),
-          ]
-
-          event.participants = [
-            event.owner,
-            ...eventParticipantsResource.data
-              .filter((participant) => participant.parent === event.name)
-              .map((participant) => ({
-                label:
-                  getUser(participant.email).full_name || participant.email,
-                image: getUser(participant.email).user_image || '',
-                name: participant.email,
-              })),
-          ]
-        })
-      }
-    }
-
-    // notifications
-    if (notifications) {
-      if (!eventNotificationsResource.data?.length) {
-        eventNotificationsResource.update({
-          filters: {
-            parenttype: 'Event',
-            parentfield: 'notifications',
-            parent: ['in', eventNames],
-          },
-        })
-        if (!eventNotificationsResource.list.loading) {
-          eventNotificationsResource.reload()
         }
-      } else {
-        eventsResource.data.forEach((event) => {
-          event.notifications = [
-            ...eventNotificationsResource.data.filter(
-              (notification) => notification.parent === event.name,
-            ),
-          ]
-        })
+        event.event_participants = participantRows.filter(
+          (participant) => participant.parent === event.name,
+        )
+        event.participants = [
+          event.owner,
+          ...event.event_participants.map((participant) => ({
+            label: getUser(participant.email).full_name || participant.email,
+            image: getUser(participant.email).user_image || '',
+            name: participant.email,
+          })),
+        ]
       }
-    }
+      if (notifications) {
+        event.notifications = notificationRows.filter(
+          (notification) => notification.parent === event.name,
+        )
+      }
+    })
 
     return eventsResource.data
   })
-
-  function eventsParticipantIsUpdated(eventNames) {
-    const parentFilter = eventParticipantsResource.filters?.parent?.[1]
-
-    if (eventNames.length && !sameArrayContents(parentFilter, eventNames))
-      return true
-
-    let d = eventsResource.setValue.data
-    if (!d) return false
-
-    let newParticipants = d.event_participants.map((p) => p.name)
-    let oldParticipants = eventParticipantsResource.data
-      .filter((p) => p.parent === d.name)
-      .map((p) => p.name)
-
-    return !sameArrayContents(newParticipants, oldParticipants)
-  }
 
   const startEndTime = (
     startTime,
