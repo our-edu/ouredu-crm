@@ -6,6 +6,7 @@
     :tabs="[
       { name: 'Answers', label: __('Answers'), icon: 'message-square' },
       { name: 'Evaluation', label: __('Evaluation'), icon: 'check-square' },
+      { name: 'Linked', label: __('Linked Records'), icon: 'link' },
     ]"
   >
     <template #title-suffix>
@@ -60,6 +61,7 @@
           @saved="lead.reload()"
         />
       </div>
+      <LinkedRecordsBoard v-else-if="tab === 'Linked'" :records="linked" />
       <div v-else-if="tab === 'Evaluation'" class="p-5">
         <template v-if="summary.data?.results">
           <table class="w-full text-base">
@@ -159,6 +161,7 @@
 import MarketingDetailShell from '@/components/Marketing/MarketingDetailShell.vue'
 import LeadTypeBadge from '@/components/Marketing/LeadTypeBadge.vue'
 import LeadConversionActions from '@/components/Marketing/LeadConversionActions.vue'
+import LinkedRecordsBoard from '@/components/Marketing/LinkedRecordsBoard.vue'
 import ReachNote from '@/components/Marketing/ReachNote.vue'
 import SideField from '@/components/Marketing/SideField.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
@@ -177,11 +180,18 @@ const summary = createResource({
   auto: true,
 })
 
+const linked = createResource({
+  url: 'fcrm_meta_integration.fcrm_meta_integration.portal.get_linked_records',
+  params: { lead: props.leadId },
+  auto: true,
+})
+
 const router = useRouter()
 
 function refresh() {
   lead.reload()
   summary.reload()
+  linked.reload()
 }
 
 // at most 2 decimals: 4.8 -> "4.8", 10 -> "10"
