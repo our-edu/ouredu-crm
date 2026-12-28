@@ -10,8 +10,21 @@
   >
     <template #title-suffix>
       <LeadTypeBadge class="ml-2" solid :type="lead.doc.lead_type" />
+      <Badge
+        v-if="lead.doc.not_interested"
+        class="ml-2"
+        size="lg"
+        theme="orange"
+        :label="__('Not Interested')"
+      />
     </template>
     <template #actions>
+      <LeadConversionActions
+        v-if="summary.data"
+        :doc="lead.doc"
+        :summary="summary.data"
+        @changed="refresh"
+      />
       <Button
         v-if="lead.doc.evaluation_template && canUseMarketing()"
         :label="__('Evaluation Template')"
@@ -145,6 +158,7 @@
 // form and evaluation template.
 import MarketingDetailShell from '@/components/Marketing/MarketingDetailShell.vue'
 import LeadTypeBadge from '@/components/Marketing/LeadTypeBadge.vue'
+import LeadConversionActions from '@/components/Marketing/LeadConversionActions.vue'
 import ReachNote from '@/components/Marketing/ReachNote.vue'
 import SideField from '@/components/Marketing/SideField.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
@@ -164,6 +178,11 @@ const summary = createResource({
 })
 
 const router = useRouter()
+
+function refresh() {
+  lead.reload()
+  summary.reload()
+}
 
 // at most 2 decimals: 4.8 -> "4.8", 10 -> "10"
 const num = (value) => String(Math.round((value || 0) * 100) / 100)
