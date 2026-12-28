@@ -21,6 +21,7 @@
 </template>
 <script setup>
 import { formatCurrency } from '@/utils/numberFormat.js'
+import { statusTheme } from '@/utils/salesDocuments'
 import { Badge } from 'frappe-ui'
 
 const props = defineProps({
@@ -31,27 +32,6 @@ const props = defineProps({
   // a document with grand_total and currency
   amount: { type: Object, default: null },
 })
-
-const STATUS_THEMES = {
-  Accepted: 'green',
-  Ordered: 'green',
-  Active: 'green',
-  Completed: 'green',
-  Open: 'orange',
-  Unsigned: 'orange',
-  'On Hold': 'orange',
-  'To Deliver and Bill': 'blue',
-  'To Bill': 'blue',
-  'To Deliver': 'blue',
-  Replied: 'blue',
-  'Partially Ordered': 'blue',
-  Lost: 'red',
-  Cancelled: 'red',
-}
-
-function statusTheme(status) {
-  return STATUS_THEMES[status] || 'gray'
-}
 
 function open() {
   window.open(props.document.url, '_blank')
