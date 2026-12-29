@@ -63,17 +63,12 @@
     </template>
     <template #actions>
       <div class="flex items-center justify-end gap-3">
-        <div v-if="existing" class="text-base text-ink-gray-7">
-          {{
-            __(
-              'Organization {0} already exists. Link the lead to it, or change the name.',
-              [existing],
-            )
-          }}
+        <div v-if="question" class="text-base text-ink-gray-7">
+          {{ question.text }}
         </div>
         <Button
           variant="solid"
-          :label="existing ? __('Link to Existing') : __('Create Organization')"
+          :label="question?.confirm || __('Create Organization')"
           :disabled="!form.organization.organization_name?.trim()"
           :loading="saving"
           @click="convert"
@@ -93,7 +88,7 @@ import {
 } from '@/components/Marketing/marketing'
 import { copyToClipboard } from '@/utils'
 import { Button, Dialog, FeatherIcon, FormControl, createResource } from 'frappe-ui'
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 const props = defineProps({
   lead: { type: String, required: true },
@@ -153,6 +148,32 @@ const form = reactive({ organization: {}, contact: {} })
 const saving = ref(false)
 // name of an organization that has the entered name
 const existing = ref('')
+// { full_name, organization } of a contact with the entered phone, in another organization
+const contactOfOther = ref(null)
+
+// what the agent has to confirm before the conversion goes on
+const question = computed(() => {
+  if (contactOfOther.value) {
+    const { full_name, organization } = contactOfOther.value
+    return {
+      text: __(
+        'This phone belongs to {0} of organization {1}. Move the contact to {2}, or change the phone.',
+        [full_name, organization, form.organization.organization_name],
+      ),
+      confirm: __('Move Contact'),
+    }
+  }
+  if (existing.value) {
+    return {
+      text: __(
+        'Organization {0} already exists. Link the lead to it, or change the name.',
+        [existing.value],
+      ),
+      confirm: __('Link to Existing'),
+    }
+  }
+  return null
+})
 
 const defaults = createResource({
   url: 'fcrm_meta_integration.fcrm_meta_integration.portal.get_conversion_defaults',
@@ -163,7 +184,14 @@ const defaults = createResource({
 
 watch(
   () => form.organization.organization_name,
-  () => (existing.value = ''),
+  () => {
+    existing.value = ''
+    contactOfOther.value = null
+  },
+)
+watch(
+  () => form.contact.phone,
+  () => (contactOfOther.value = null),
 )
 
 async function convert() {
@@ -175,6 +203,7 @@ async function convert() {
         organization: form.organization,
         contact: form.contact,
         link_existing: existing.value ? 1 : 0,
+        move_contact: contactOfOther.value ? 1 : 0,
       }),
     success: ({ organization }) =>
       organization && __('Linked to {0}', [organization]),
@@ -183,6 +212,10 @@ async function convert() {
   if (!result) return
   if (result.existing) {
     existing.value = result.existing
+    return
+  }
+  if (result.contact_of_other) {
+    contactOfOther.value = result.contact_of_other
     return
   }
   show.value = false
