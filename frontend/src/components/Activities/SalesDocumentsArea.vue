@@ -84,6 +84,7 @@ import QuotationIcon from '~icons/lucide/file-text'
 import { useReadOnly } from '@/composables/readOnly'
 import { globalStore } from '@/stores/global'
 import { formatDate } from '@/utils'
+import { documentStatus, quotationStatus } from '@/utils/salesDocuments'
 import { useEventListener } from '@vueuse/core'
 import { call, createResource, toast } from 'frappe-ui'
 import { computed, ref } from 'vue'
@@ -117,16 +118,6 @@ const emptyDescription = computed(() =>
     ? documents.error.messages?.[0] || __('Try again later.')
     : __('Quotations created in ERPNext for this deal will appear here.'),
 )
-
-function quotationStatus(quotation) {
-  return quotation.customer_accepted ? 'Accepted' : documentStatus(quotation)
-}
-
-function documentStatus(doc) {
-  if (doc.docstatus === 0) return 'Draft'
-  if (doc.docstatus === 2) return 'Cancelled'
-  return doc.status
-}
 
 function canAccept(quotation) {
   return (

@@ -6,12 +6,26 @@
     :tabs="[
       { name: 'Answers', label: __('Answers'), icon: 'message-square' },
       { name: 'Evaluation', label: __('Evaluation'), icon: 'check-square' },
+      { name: 'Linked', label: __('Linked Records'), icon: 'link' },
     ]"
   >
     <template #title-suffix>
       <LeadTypeBadge class="ml-2" solid :type="lead.doc.lead_type" />
+      <Badge
+        v-if="lead.doc.not_interested"
+        class="ml-2"
+        size="lg"
+        theme="orange"
+        :label="__('Not Interested')"
+      />
     </template>
     <template #actions>
+      <LeadConversionActions
+        v-if="summary.data"
+        :doc="lead.doc"
+        :summary="summary.data"
+        @changed="refresh"
+      />
       <Button
         v-if="lead.doc.evaluation_template && canUseMarketing()"
         :label="__('Evaluation Template')"
@@ -47,6 +61,7 @@
           @saved="lead.reload()"
         />
       </div>
+      <LinkedRecordsBoard v-else-if="tab === 'Linked'" :records="linked" />
       <div v-else-if="tab === 'Evaluation'" class="p-5">
         <template v-if="summary.data?.results">
           <table class="w-full text-base">
@@ -106,9 +121,11 @@
         :value="`${num(lead.doc.score)} (${num(lead.doc.percentage)}%)`"
       />
       <SideField :label="__('Type')" :value="lead.doc.lead_type || '-'" />
-      <SideField
-        :label="__('Sales Agent')"
-        :value="summary.data?.sales_agent_name || lead.doc.sales_agent || '-'"
+      <LeadSalesAgent
+        :doc="lead.doc"
+        :agentName="summary.data?.sales_agent_name"
+        :editable="Boolean(summary.data?.can_change_sales_agent)"
+        @changed="refresh"
       />
       <SideField
         :label="__('First Reached On')"
@@ -145,6 +162,9 @@
 // form and evaluation template.
 import MarketingDetailShell from '@/components/Marketing/MarketingDetailShell.vue'
 import LeadTypeBadge from '@/components/Marketing/LeadTypeBadge.vue'
+import LeadConversionActions from '@/components/Marketing/LeadConversionActions.vue'
+import LeadSalesAgent from '@/components/Marketing/LeadSalesAgent.vue'
+import LinkedRecordsBoard from '@/components/Marketing/LinkedRecordsBoard.vue'
 import ReachNote from '@/components/Marketing/ReachNote.vue'
 import SideField from '@/components/Marketing/SideField.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
@@ -163,7 +183,19 @@ const summary = createResource({
   auto: true,
 })
 
+const linked = createResource({
+  url: 'fcrm_meta_integration.fcrm_meta_integration.portal.get_linked_records',
+  params: { lead: props.leadId },
+  auto: true,
+})
+
 const router = useRouter()
+
+function refresh() {
+  lead.reload()
+  summary.reload()
+  linked.reload()
+}
 
 // at most 2 decimals: 4.8 -> "4.8", 10 -> "10"
 const num = (value) => String(Math.round((value || 0) * 100) / 100)

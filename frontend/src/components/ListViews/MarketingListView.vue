@@ -62,6 +62,9 @@
               <div>{{ item.timeAgo }}</div>
             </Tooltip>
           </div>
+          <template v-else-if="column.key === 'not_interested'">
+            <Badge v-if="item" theme="orange" :label="__('Not Interested')" />
+          </template>
           <div v-else-if="column.type === 'Check'">
             <FormControl
               type="checkbox"
