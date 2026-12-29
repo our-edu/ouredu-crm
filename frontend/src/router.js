@@ -3,7 +3,7 @@ import { usersStore } from '@/stores/users'
 import { sessionStore } from '@/stores/session'
 import { viewsStore } from '@/stores/views'
 import {
-  canUseMarketing,
+  canOpenMarketingRoute,
   isMarketingOnly,
   marketingOnlyCanOpen,
 } from '@/components/Marketing/marketing'
@@ -239,8 +239,12 @@ router.beforeEach(async (to, from, next) => {
     next({ name: 'Invalid Page' })
   } else if (to.name === 'WA Leads' && !isWhatsAppManager()) {
     next({ name: 'Not Permitted' })
-  } else if (String(to.name).startsWith('Marketing ') && !canUseMarketing()) {
-    // Marketing Workflow: Marketing Managers / Users and System Managers only
+  } else if (
+    String(to.name).startsWith('Marketing ') &&
+    !canOpenMarketingRoute(to.name)
+  ) {
+    // Marketing Workflow: Marketing Managers / Users and System Managers; the sales
+    // team opens only its leads
     next({ name: 'Not Permitted' })
   } else if (['Deal', 'Lead'].includes(to.name) && !to.hash) {
     let storageKey = to.name === 'Deal' ? 'lastDealTab' : 'lastLeadTab'

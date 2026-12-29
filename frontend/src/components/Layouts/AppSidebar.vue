@@ -183,7 +183,7 @@ import LucideClipboardList from '~icons/lucide/clipboard-list'
 import LucideUserPlus from '~icons/lucide/user-plus'
 import LucideChartColumn from '~icons/lucide/chart-column'
 import {
-  canUseMarketing,
+  canOpenMarketingRoute,
   isMarketingOnly,
   marketingOnlyCanOpen,
 } from '@/components/Marketing/marketing'
@@ -322,12 +322,15 @@ const allViews = computed(() => {
       }),
     },
   ]
-  // Marketing team's section: Meta lead ads pages, forms and leads
-  if (canUseMarketing()) {
+  // Meta lead ads pages, forms and leads (the sales team sees only the leads)
+  const allowedMarketingLinks = marketingLinks.filter((link) =>
+    canOpenMarketingRoute(link.to),
+  )
+  if (allowedMarketingLinks.length) {
     _views.push({
       name: 'Marketing Workflow',
       opened: true,
-      views: marketingLinks,
+      views: allowedMarketingLinks,
     })
   }
 

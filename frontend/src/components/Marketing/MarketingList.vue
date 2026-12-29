@@ -13,6 +13,7 @@
         :actions="listView.customListActions"
       />
       <Button
+        v-if="canUseMarketing()"
         variant="solid"
         :label="__(fetchAction.label)"
         :loading="fetching"
@@ -62,7 +63,11 @@
     v-else-if="list.data && !rows.length"
     :name="__(config.label)"
     :icon="config.emptyIcon"
-    :description="__('Use {0} to get them from Meta.', [__(fetchAction.label)])"
+    :description="
+      canUseMarketing()
+        ? __('Use {0} to get them from Meta.', [__(fetchAction.label)])
+        : ''
+    "
   />
 </template>
 <script setup>
@@ -74,6 +79,7 @@ import MarketingListView from '@/components/ListViews/MarketingListView.vue'
 import EmptyState from '@/components/ListViews/EmptyState.vue'
 import ViewControls from '@/components/ViewControls.vue'
 import {
+  canUseMarketing,
   marketing,
   marketingApi,
   runMarketingAction,
