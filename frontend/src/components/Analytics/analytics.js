@@ -81,7 +81,8 @@ const DIMENSION_COLORS = {
   },
   type: { Outgoing: '#318AD8', Incoming: '#9C45E3' },
   quality: { mql: '#48BB74', not_mql: '#F56B6B', not_evaluated: MUTED },
-  platform: { fb: '#318AD8', ig: '#E86C9A', an: '#F6A609', msg: '#9C45E3' },
+  platform: { fb: '#318AD8', ig: '#E86C9A', an: '#F6A609', msg: '#9C45E3', snapchat: '#F7D154' },
+  channel: { Meta: '#318AD8', Snapchat: '#F7D154' },
   organic: { 0: '#318AD8', 1: '#48BB74' },
 }
 
@@ -99,9 +100,9 @@ export const PORTAL_LISTS = {
   'CRM Deal': 'Deals',
   'CRM Organization': 'Organizations',
   Contact: 'Contacts',
-  'Meta Lead': 'Marketing Leads',
-  'Meta Lead Form': 'Marketing Forms',
-  'Meta Page': 'Marketing Pages',
+  'Marketing Lead': 'Marketing Leads',
+  'Marketing Lead Form': 'Marketing Forms',
+  'Marketing Page': 'Marketing Pages',
 }
 
 // Open what is behind a clicked number, in a new tab, so the dashboard stays open.

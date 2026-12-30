@@ -22,15 +22,19 @@
         :columns="[
           { label: __('Form'), key: 'form_name' },
           { label: __('Status'), key: 'status' },
-          { label: __('Leads (Meta)'), key: 'leads_count' },
+          page.doc.channel === 'Snapchat'
+            ? { label: __('Real-time Leads'), key: 'webhook_status' }
+            : { label: __('Leads (Reported)'), key: 'leads_count' },
           { label: __('Evaluation Template'), key: 'evaluation_template' },
         ]"
       />
     </template>
     <template #side>
+      <SideField :label="__('Channel')" :value="__(page.doc.channel)" />
       <SideField :label="__('Page ID')" :value="page.doc.page_id" />
       <SideField :label="__('Enabled')" :value="page.doc.enabled ? __('Yes') : __('No')" />
       <SideField
+        v-if="page.doc.channel === 'Meta'"
         :label="__('Leadgen Webhook')"
         :value="page.doc.leadgen_webhook_subscribed ? __('Subscribed') : __('Not subscribed')"
       />
@@ -47,7 +51,7 @@
   </MarketingDetailShell>
 </template>
 <script setup>
-// Marketing Workflow → Page (a Facebook Page that owns lead forms)
+// Marketing Workflow → Page (owner of lead forms: a Facebook Page or a Snapchat ad account)
 import MarketingDetailShell from '@/components/Marketing/MarketingDetailShell.vue'
 import RelatedList from '@/components/Marketing/RelatedList.vue'
 import SideField from '@/components/Marketing/SideField.vue'
@@ -59,7 +63,7 @@ import { ref } from 'vue'
 
 const props = defineProps({ pageId: { type: String, required: true } })
 
-const { document: page } = useDocument('Meta Page', props.pageId)
+const { document: page } = useDocument('Marketing Page', props.pageId)
 const summary = createResource({
   url: 'fcrm_meta_integration.fcrm_meta_integration.portal.get_page_summary',
   params: { page: props.pageId },

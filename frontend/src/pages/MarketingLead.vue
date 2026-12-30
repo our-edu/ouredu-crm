@@ -120,6 +120,7 @@
         :label="__('Score')"
         :value="`${num(lead.doc.score)} (${num(lead.doc.percentage)}%)`"
       />
+      <SideField :label="__('Channel')" :value="__(lead.doc.channel)" />
       <SideField :label="__('Type')" :value="lead.doc.lead_type || '-'" />
       <LeadSalesAgent
         :doc="lead.doc"
@@ -151,14 +152,14 @@
       <SideField :label="__('Ad')" :value="lead.doc.ad_name" />
       <SideField :label="__('Platform')" :value="lead.doc.platform" />
       <SideField
-        :label="__('Created (Meta)')"
+        :label="__('Submitted On')"
         :value="lead.doc.created_time && formatDate(lead.doc.created_time)"
       />
     </template>
   </MarketingDetailShell>
 </template>
 <script setup>
-// Marketing Workflow → Lead (a Meta lead): its answers, evaluation and links to its
+// Marketing Workflow → Lead (from any channel): its answers, evaluation and links to its
 // form and evaluation template.
 import MarketingDetailShell from '@/components/Marketing/MarketingDetailShell.vue'
 import LeadTypeBadge from '@/components/Marketing/LeadTypeBadge.vue'
@@ -176,7 +177,7 @@ import { useRouter } from 'vue-router'
 
 const props = defineProps({ leadId: { type: String, required: true } })
 
-const { document: lead } = useDocument('Meta Lead', props.leadId)
+const { document: lead } = useDocument('Marketing Lead', props.leadId)
 const summary = createResource({
   url: 'fcrm_meta_integration.fcrm_meta_integration.portal.get_lead_summary',
   params: { lead: props.leadId },

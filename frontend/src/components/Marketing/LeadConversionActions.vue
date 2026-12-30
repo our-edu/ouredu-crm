@@ -33,7 +33,7 @@ import { Button } from 'frappe-ui'
 import { computed, ref } from 'vue'
 
 const props = defineProps({
-  // the Meta Lead
+  // the Marketing Lead
   doc: { type: Object, required: true },
   // result of portal.get_lead_summary
   summary: { type: Object, required: true },
