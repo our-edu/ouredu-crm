@@ -50,7 +50,7 @@
   </div>
 </template>
 <script setup>
-// Filters of the Marketing dashboard: period, Meta hierarchy (ad account → campaign →
+// Filters of the Marketing dashboard: period, channel, ads hierarchy (ad account → campaign →
 // ad set → ad, page → form; child options narrow to the chosen parents), and the
 // leads' platform / country / quality / template / source / score.
 import PeriodPicker from '@/components/Analytics/PeriodPicker.vue'
@@ -67,6 +67,7 @@ const options = createResource({
 })
 
 const mainFilters = [
+  { key: 'channel', label: __('Channels'), options: 'channels' },
   { key: 'ad_account', label: __('Ad Accounts'), options: 'ad_accounts' },
   { key: 'campaign', label: __('Campaigns'), options: 'campaigns', parent: 'ad_account' },
   { key: 'adset', label: __('Ad Sets'), options: 'adsets', parent: 'campaign' },
@@ -121,6 +122,7 @@ function clear() {
 export function emptyFilters() {
   return {
     period: { preset: 'last_90', range: '' },
+    channel: [],
     ad_account: [],
     page: [],
     campaign: [],

@@ -44,7 +44,7 @@
           :drill="(row, col) => col.key === 'form_name' && (() => openRoute({ name: 'Marketing Form', params: { formId: row.name } }, router))"
         />
       </ChartCard>
-      <ChartCard :title="__('Sync Status')" :subtitle="__('Meta sync and real-time webhook')">
+      <ChartCard :title="__('Sync Status')" :subtitle="__('Sync and real-time leads of the channels')">
         <div class="grid grid-cols-2 gap-3 p-4 text-base">
           <div>
             <div class="text-sm text-ink-gray-5">{{ __('Latest lead submitted') }}</div>
@@ -58,18 +58,18 @@
             <div class="text-sm text-ink-gray-5">{{ __('Webhook events (30 days)') }}</div>
             <div class="flex flex-wrap gap-1">
               <Badge
-                v-for="(count, status) in health.data.sync.webhook_30_days"
-                :key="status"
-                :theme="status === 'Failed' ? 'red' : status === 'Processed' ? 'green' : 'gray'"
-                :label="`${__(status)}: ${count}`"
+                v-for="row in health.data.sync.webhook_30_days"
+                :key="`${row.channel} ${row.status}`"
+                :theme="row.status === 'Failed' ? 'red' : row.status === 'Processed' ? 'green' : 'gray'"
+                :label="`${__(row.channel)} ${__(row.status)}: ${row.count}`"
               />
-              <span v-if="!Object.keys(health.data.sync.webhook_30_days).length" class="text-ink-gray-9">
+              <span v-if="!health.data.sync.webhook_30_days.length" class="text-ink-gray-9">
                 {{ __('None') }}
               </span>
             </div>
           </div>
           <div>
-            <div class="text-sm text-ink-gray-5">{{ __('Failed Meta API calls (7 days)') }}</div>
+            <div class="text-sm text-ink-gray-5">{{ __('Failed API calls (7 days)') }}</div>
             <button
               v-if="health.data.sync.api_errors_7_days"
               class="text-ink-red-3 underline decoration-dotted underline-offset-4"
@@ -83,6 +83,7 @@
         <DataTable
           :columns="[
             { key: 'account_name', label: __('Ad Account'), wrap: true },
+            { key: 'channel', label: __('Channel') },
             { key: 'state', label: __('Enabled') },
             { key: 'synced', label: __('Last Synced') },
           ]"
@@ -91,10 +92,11 @@
         <DataTable
           :columns="[
             { key: 'page_name', label: __('Page'), wrap: true },
+            { key: 'channel', label: __('Channel') },
             { key: 'webhook', label: __('Real-time Leads') },
             { key: 'synced', label: __('Forms Synced') },
           ]"
-          :rows="health.data.sync.pages.map((p) => ({ ...p, webhook: p.leadgen_webhook_subscribed ? __('Subscribed') : __('Not subscribed'), synced: when(p.last_forms_synced_at) }))"
+          :rows="health.data.sync.pages.map((p) => ({ ...p, webhook: realtime(p), synced: when(p.last_forms_synced_at) }))"
           :drill="(row, col) => col.key === 'page_name' && (() => openRoute({ name: 'Marketing Page', params: { pageId: row.name } }, router))"
         />
       </ChartCard>
@@ -103,7 +105,7 @@
 </template>
 <script setup>
 // Data Health tab (marketing_dashboard.get_data_health): gaps in the leads' data
-// that make the other tabs less accurate, and the state of the Meta sync.
+// that make the other tabs less accurate, and the state of the channels' sync.
 import ChartCard from '@/components/Analytics/ChartCard.vue'
 import DataTable from '@/components/Analytics/DataTable.vue'
 import { fmtNumber, fmtPercent, openDrill, openRoute, useAnalytics } from '@/components/Analytics/analytics'
@@ -121,6 +123,13 @@ const health = useAnalytics(
   'fcrm_meta_integration.fcrm_meta_integration.marketing_dashboard.get_data_health',
   () => ({ filters: props.filters }),
 )
+
+// Meta sends the leads of a whole page, Snapchat those of each registered form
+function realtime(page) {
+  if (page.channel === 'Snapchat')
+    return __('{0} of {1} forms', [page.realtime_forms, page.active_forms])
+  return page.leadgen_webhook_subscribed ? __('Subscribed') : __('Not subscribed')
+}
 
 const when = (value) => (value ? __(timeAgo(value)) : __('Never'))
 </script>

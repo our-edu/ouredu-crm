@@ -39,7 +39,7 @@
   </div>
 </template>
 <script setup>
-// Marketing Workflow → Dashboard: analytics of the Meta lead ads (volume, quality,
+// Marketing Workflow → Dashboard: analytics of the lead ads (volume, quality,
 // campaigns, forms and their answers, audience, timing, data health) with rich
 // filters. Data: the "marketing" dataset of the CRM analytics engine
 // (fcrm_meta_integration marketing_analytics.py) and marketing_dashboard.py.
@@ -80,7 +80,7 @@ const reloadKey = ref(0)
 const apiFilters = computed(() => {
   const f = filters.value
   const out = { ...periodDates(f.period) }
-  for (const key of ['ad_account', 'page', 'campaign', 'adset', 'ad', 'form', 'platform', 'country', 'quality', 'template']) {
+  for (const key of ['channel', 'ad_account', 'page', 'campaign', 'adset', 'ad', 'form', 'platform', 'country', 'quality', 'template']) {
     if (f[key]?.length) out[key] = f[key]
   }
   if (f.organic && f.organic !== 'all') out.organic = f.organic
