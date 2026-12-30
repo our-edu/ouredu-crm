@@ -322,7 +322,7 @@ const allViews = computed(() => {
       }),
     },
   ]
-  // Meta lead ads pages, forms and leads (the sales team sees only the leads)
+  // lead ads pages, forms and leads (the sales team sees only the leads)
   const allowedMarketingLinks = marketingLinks.filter((link) =>
     canOpenMarketingRoute(link.to),
   )

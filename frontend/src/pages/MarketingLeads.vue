@@ -2,6 +2,6 @@
   <MarketingList entity="leads" />
 </template>
 <script setup>
-// Marketing Workflow → Leads list (Meta lead ads)
+// Marketing Workflow → Leads list (lead ads)
 import MarketingList from '@/components/Marketing/MarketingList.vue'
 </script>

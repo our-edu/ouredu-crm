@@ -17,7 +17,7 @@
         variant="solid"
         :label="__(fetchAction.label)"
         :loading="fetching"
-        @click="fetchFromMeta"
+        @click="fetchRecords"
       >
         <template #prefix>
           <RefreshIcon class="h-4 w-4" />
@@ -65,7 +65,7 @@
     :icon="config.emptyIcon"
     :description="
       canUseMarketing()
-        ? __('Use {0} to get them from Meta.', [__(fetchAction.label)])
+        ? __('Use {0} to get them from the connected channels.', [__(fetchAction.label)])
         : ''
     "
   />
@@ -95,38 +95,36 @@ const props = defineProps({
 
 const config = marketing[props.entity]
 
-// "Fetch …" button of each list: get the records from Meta
+// what failed, e.g. one channel or one account: the others were still fetched
+const failures = (result) =>
+  result?.errors?.length ? ' ' + __('Failed: {0}', [result.errors.join(' | ')]) : ''
+
+// "Fetch …" button of each list: get the records from the connected channels
 const fetchActions = {
   pages: {
     label: 'Fetch Accounts',
     run: () => marketingApi('fetch_pages'),
     success: (r) =>
-      __('Found {0} account(s), {1} new.', [r?.total ?? 0, r?.created ?? 0]),
+      __('Found {0} account(s), {1} new.', [r?.total ?? 0, r?.created ?? 0]) + failures(r),
   },
   forms: {
     label: 'Fetch Forms',
     run: () => marketingApi('fetch_forms'),
-    success: (r) => {
-      let message = __('Fetched {0} form(s) from {1} account(s).', [
-        r?.forms ?? 0,
-        r?.pages ?? 0,
-      ])
-      if (r?.errors?.length) message += ' ' + __('Failed: {0}', [r.errors.join(' | ')])
-      return message
-    },
+    success: (r) =>
+      __('Fetched {0} form(s) from {1} account(s).', [r?.forms ?? 0, r?.pages ?? 0]) + failures(r),
   },
   leads: {
     label: 'Fetch Leads',
     confirm: {
       title: __('Fetch Leads'),
       message: __(
-        'Fetch campaigns, ads and new leads of all enabled ad accounts from Meta in the background?',
+        'Fetch campaigns, ads and new leads of all enabled ad accounts in the background? Snapchat leads arrive on their own.',
       ),
       label: __('Fetch'),
     },
     run: () => marketingApi('fetch_leads'),
-    success: () =>
-      __('Fetching leads in the background. Refresh the list in a few minutes.'),
+    success: (r) =>
+      __('Fetching leads in the background. Refresh the list in a few minutes.') + failures(r),
   },
 }
 const fetchAction = fetchActions[props.entity]
@@ -144,7 +142,7 @@ const triggerResize = ref(1)
 const updatedPageCount = ref(20)
 const viewControls = ref(null)
 
-async function fetchFromMeta() {
+async function fetchRecords() {
   fetching.value = true
   const result = await runMarketingAction(fetchAction)
   fetching.value = false

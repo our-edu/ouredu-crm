@@ -1,4 +1,4 @@
-// Marketing Workflow (Meta lead ads): Pages, Forms and Leads synced from Meta by the
+// Marketing Workflow (lead ads): Pages, Forms and Leads of Meta and Snapchat, synced by the
 // fcrm_meta_integration app. One place for their doctypes, routes and API methods.
 import { call, toast } from 'frappe-ui'
 import { createDialog } from '@/utils/dialogs'
@@ -11,7 +11,7 @@ export const MARKETING_ROLES = ['Marketing Manager', 'Marketing User']
 export const marketing = {
   pages: {
     doctype: 'Marketing Page',
-    // shown as "Accounts" (the Meta pages the leads come from)
+    // shown as "Accounts" (the Facebook Pages and Snapchat ad accounts the leads come from)
     label: 'Accounts',
     listLabel: 'Marketing Accounts',
     listRoute: 'Marketing Pages',
@@ -88,7 +88,7 @@ export function marketingApi(method, args = {}) {
   return call(`${API}.${method}`, args)
 }
 
-// Run a Meta action with a confirmation dialog (when `confirm` is given), report
+// Run an action with a confirmation dialog (when `confirm` is given), report
 // the outcome as a toast and return the result (undefined when it failed).
 export async function runMarketingAction({ confirm, run, success }) {
   const execute = async () => {

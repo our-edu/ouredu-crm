@@ -30,6 +30,14 @@
         @click="createTemplate"
       />
       <Button
+        v-if="form.doc.channel === 'Snapchat' && form.doc.webhook_status !== 'Active'"
+        variant="solid"
+        :label="__('Enable Real-time Leads')"
+        :loading="busy === 'realtime'"
+        @click="enableRealtimeLeads"
+      />
+      <Button
+        v-if="summary.data?.can_fetch_leads"
         variant="solid"
         :label="__('Fetch Leads')"
         :loading="busy === 'fetch'"
@@ -49,7 +57,7 @@
           { label: __('Sales Agent'), key: 'sales_agent' },
           { label: __('Score'), key: 'percentage', type: 'Percent' },
           { label: __('Is MQL'), key: 'is_mql' },
-          { label: __('Created (Meta)'), key: 'created_time', type: 'Datetime' },
+          { label: __('Submitted On'), key: 'created_time', type: 'Datetime' },
         ]"
         orderBy="created_time desc"
       />
@@ -79,6 +87,7 @@
       </div>
     </template>
     <template #side>
+      <SideField :label="__('Channel')" :value="__(form.doc.channel)" />
       <SideField :label="__('Lead Type')">
         <FormControl
           type="select"
@@ -101,7 +110,12 @@
         </router-link>
       </SideField>
       <SideField :label="__('Status')" :value="form.doc.status" />
-      <SideField :label="__('Leads (Meta)')" :value="form.doc.leads_count" />
+      <SideField
+        v-if="form.doc.channel === 'Snapchat'"
+        :label="__('Real-time Leads')"
+        :value="form.doc.webhook_status ? __(form.doc.webhook_status) : __('Not enabled')"
+      />
+      <SideField v-else :label="__('Leads (Reported)')" :value="form.doc.leads_count" />
       <SideField :label="__('Leads Stored')" :value="summary.data?.leads" />
       <SideField :label="__('Evaluation Template')">
         <router-link
@@ -119,7 +133,7 @@
   </MarketingDetailShell>
 </template>
 <script setup>
-// Marketing Workflow → Form (a Meta lead form) with the actions of its desk form:
+// Marketing Workflow → Form (a lead form) with the actions of its desk form:
 // Fetch Leads, Re-evaluate Leads, Create Template, and its evaluation template.
 import MarketingDetailShell from '@/components/Marketing/MarketingDetailShell.vue'
 import RelatedList from '@/components/Marketing/RelatedList.vue'
@@ -171,6 +185,20 @@ async function fetchLeads() {
   const result = await runMarketingAction({
     run: () => marketingApi('fetch_form_leads', { form: props.formId }),
     success: (r) => __('Fetched {0} lead(s).', [r?.total ?? 0]),
+  })
+  busy.value = ''
+  if (result) refresh()
+}
+
+// Snapchat sends the form's new leads once it is registered; it can't return past ones
+async function enableRealtimeLeads() {
+  busy.value = 'realtime'
+  const result = await runMarketingAction({
+    run: () => marketingApi('enable_realtime_leads', { form: props.formId }),
+    success: (r) =>
+      r.status === 'Active'
+        ? __('New leads of this form now arrive in real time.')
+        : __("Another system receives this form's leads. Remove that webhook at Snapchat first."),
   })
   busy.value = ''
   if (result) refresh()

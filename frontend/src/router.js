@@ -90,7 +90,7 @@ const routes = [
     component: () => import(`@/pages/${handleMobileView('Organization')}.vue`),
     props: true,
   },
-  // Marketing Workflow (Meta lead ads): Dashboard, Pages, Forms, Leads
+  // Marketing Workflow (lead ads): Dashboard, Pages, Forms, Leads
   {
     path: '/marketing/dashboard',
     name: 'Marketing Dashboard',
