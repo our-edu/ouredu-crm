@@ -176,7 +176,7 @@ import { useRouter } from 'vue-router'
 
 const props = defineProps({ leadId: { type: String, required: true } })
 
-const { document: lead } = useDocument('Meta Lead', props.leadId)
+const { document: lead } = useDocument('Marketing Lead', props.leadId)
 const summary = createResource({
   url: 'fcrm_meta_integration.fcrm_meta_integration.portal.get_lead_summary',
   params: { lead: props.leadId },

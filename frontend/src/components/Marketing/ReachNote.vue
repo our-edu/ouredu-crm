@@ -46,7 +46,7 @@ import { FormControl } from 'frappe-ui'
 import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
-  // the Meta Lead
+  // the Marketing Lead
   doc: { type: Object, required: true },
   editable: { type: Boolean, default: false },
 })

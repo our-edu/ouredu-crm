@@ -99,9 +99,9 @@ export const PORTAL_LISTS = {
   'CRM Deal': 'Deals',
   'CRM Organization': 'Organizations',
   Contact: 'Contacts',
-  'Meta Lead': 'Marketing Leads',
-  'Meta Lead Form': 'Marketing Forms',
-  'Meta Page': 'Marketing Pages',
+  'Marketing Lead': 'Marketing Leads',
+  'Marketing Lead Form': 'Marketing Forms',
+  'Marketing Page': 'Marketing Pages',
 }
 
 // Open what is behind a clicked number, in a new tab, so the dashboard stays open.

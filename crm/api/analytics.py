@@ -1,6 +1,6 @@
 """Analytics engine of the CRM portal dashboards.
 
-A *dataset* describes one table to analyse (e.g. CRM Call Log, Meta Lead):
+A *dataset* describes one table to analyse (e.g. CRM Call Log, Marketing Lead):
 
 - ``filters``    what the dashboard can filter it by (agent, campaign, country ...);
 - ``dimensions`` what it can be grouped by (agent, day, campaign, score band ...);

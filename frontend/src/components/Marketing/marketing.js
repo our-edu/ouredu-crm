@@ -10,7 +10,7 @@ export const MARKETING_ROLES = ['Marketing Manager', 'Marketing User']
 
 export const marketing = {
   pages: {
-    doctype: 'Meta Page',
+    doctype: 'Marketing Page',
     // shown as "Accounts" (the Meta pages the leads come from)
     label: 'Accounts',
     listLabel: 'Marketing Accounts',
@@ -21,7 +21,7 @@ export const marketing = {
     emptyIcon: 'flag',
   },
   forms: {
-    doctype: 'Meta Lead Form',
+    doctype: 'Marketing Lead Form',
     label: 'Forms',
     listRoute: 'Marketing Forms',
     docRoute: 'Marketing Form',
@@ -30,7 +30,7 @@ export const marketing = {
     emptyIcon: 'clipboard',
   },
   leads: {
-    doctype: 'Meta Lead',
+    doctype: 'Marketing Lead',
     label: 'Leads',
     listRoute: 'Marketing Leads',
     docRoute: 'Marketing Lead',

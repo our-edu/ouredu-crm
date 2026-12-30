@@ -134,7 +134,7 @@ import { useRouter } from 'vue-router'
 
 const props = defineProps({ formId: { type: String, required: true } })
 
-const { document: form } = useDocument('Meta Lead Form', props.formId)
+const { document: form } = useDocument('Marketing Lead Form', props.formId)
 const summary = createResource({
   url: 'fcrm_meta_integration.fcrm_meta_integration.portal.get_form_summary',
   params: { form: props.formId },

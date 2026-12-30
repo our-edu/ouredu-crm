@@ -59,7 +59,7 @@ import { ref } from 'vue'
 
 const props = defineProps({ pageId: { type: String, required: true } })
 
-const { document: page } = useDocument('Meta Page', props.pageId)
+const { document: page } = useDocument('Marketing Page', props.pageId)
 const summary = createResource({
   url: 'fcrm_meta_integration.fcrm_meta_integration.portal.get_page_summary',
   params: { page: props.pageId },
